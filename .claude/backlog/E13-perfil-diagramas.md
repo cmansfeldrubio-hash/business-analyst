@@ -1,0 +1,73 @@
+# E13 · Perfil del proyecto y diagramas
+
+El perfil decide qué se genera; cada diagrama tiene su condición de activación (§13).
+
+### E13-T01 · Perfil del proyecto
+
+- estado: pendiente
+- depende: E04-T01, E10-T02
+- spec: §13.1, §13.3
+- aceptacion: —
+- flujos: DG-1
+- entrega: src/backend/artefactos/perfil.ts
+
+Los seis componentes, inferidos de la conversación y confirmados. Cambiar el perfil pasa por la
+puerta de aprobación y activa o desactiva secciones, diagramas y prototipos.
+
+Hecho cuando:
+
+- "Un motor que recibe una solicitud y responde si se aprueba" da servicios + motor, sin interfaz.
+- Un cambio de perfil a mitad de proyecto actualiza la ficha y activa lo nuevo (DG-1).
+
+### E13-T02 · Condiciones de activación
+
+- estado: pendiente
+- depende: E13-T01, E02-T05
+- spec: §13.2
+- aceptacion: G3
+- flujos: —
+- entrega: src/backend/artefactos/activacion.ts
+
+Función pura que, dado el repositorio y el perfil, devuelve qué diagramas deben existir según la
+tabla de §13.2 (el de contexto siempre).
+
+Hecho cuando:
+
+- Una entidad con 4 estados activa su diagrama de estados (G3).
+- Hay un test por fila de la tabla.
+
+### E13-T03 · Generación, trazabilidad y exportación
+
+- estado: pendiente
+- depende: E13-T02, E00-T02
+- spec: §13.4
+- aceptacion: G5
+- flujos: DG-5
+- entrega: src/backend/artefactos/diagramas/
+
+Modelo intermedio de diagrama generado solo desde el repositorio; cada parte cita su elemento; más
+de 12 partes se divide en general y detalle; se dibuja según el ADR 0002 y se exporta en el formato
+que acepte la herramienta del usuario. Un cambio en un elemento deja desactualizados sus diagramas,
+que se regeneran resaltando el cambio.
+
+Hecho cuando:
+
+- Un diagrama nunca contiene algo que no esté en el repositorio.
+- Una regla que cambia regenera sus diagramas con el cambio resaltado (G5).
+
+### E13-T04 · Pedidos y correcciones de diagramas
+
+- estado: pendiente
+- depende: E13-T03
+- spec: §13.5
+- aceptacion: —
+- flujos: DG-2, DG-3, DG-4
+- entrega: src/backend/artefactos/diagramas/
+
+Diagramas pedidos aunque no se activen, diagramas existentes del modo B como referencia, y
+correcciones del usuario que van al repositorio (con SC si tocan algo confirmado) antes de
+regenerar.
+
+Hecho cuando:
+
+- Una corrección sobre el dibujo nunca cambia solo el dibujo (DG-4).

@@ -1,0 +1,55 @@
+name: Release
+
+# Al crear un tag vX.Y.Z (igual a "version" de manifest.json), compila, empaqueta y firma el agente
+# y publica el .suiteagent como release de GitHub. La clave privada es el secreto
+# SUITE_AGENT_SIGNING_KEY_PEM: nunca entra al repo ni a los logs.
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Publicar ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          # Escribe un .npmrc de usuario con el token de NODE_AUTH_TOKEN para el SDK.
+          registry-url: https://npm.pkg.github.com
+          scope: '@cmansfeldrubio-hash'
+      - run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.SUITE_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+      - run: pnpm check
+      - name: Empaquetar y firmar
+        env:
+          SUITE_AGENT_SIGNING_KEY_PEM: ${{ secrets.SUITE_AGENT_SIGNING_KEY_PEM }}
+        run: |
+          if [ -z "$SUITE_AGENT_SIGNING_KEY_PEM" ]; then
+            echo "Falta el secreto SUITE_AGENT_SIGNING_KEY_PEM (ver README: \"Publicar una versión\")."
+            exit 1
+          fi
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/clave.pem"' EXIT
+          printf '%s\n' "$SUITE_AGENT_SIGNING_KEY_PEM" > "$RUNNER_TEMP/clave.pem"
+          pnpm pack:agent --clave "$RUNNER_TEMP/clave.pem" --tag "$GITHUB_REF_NAME"
+      - name: Publicar la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/*.suiteagent --title "$GITHUB_REF_NAME" --generate-notes

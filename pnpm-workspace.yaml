@@ -1,0 +1,5 @@
+minimumReleaseAgeExclude:
+  - '@cmansfeldrubio-hash/create-suite-agent@1.0.0'
+  - '@cmansfeldrubio-hash/suite-agent-runtime@1.0.0'
+  - '@cmansfeldrubio-hash/suite-contract@1.0.0'
+  - '@cmansfeldrubio-hash/suite-ui-kit@1.0.0'

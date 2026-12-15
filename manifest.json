@@ -1,0 +1,22 @@
+{
+  "id": "business-analyst",
+  "name": "Soher Analyst",
+  "version": "0.1.0",
+  "contractVersion": "1.0.0",
+  "entry": {
+    "backend": "dist/backend.mjs",
+    "ui": "dist/ui/index.html"
+  },
+  "capabilities": ["llm"],
+  "metrics": [
+    {
+      "name": "preguntas",
+      "unit": "preguntas",
+      "description": "Preguntas respondidas por el modelo"
+    },
+    {
+      "name": "errores",
+      "description": "Preguntas que el modelo no pudo responder"
+    }
+  ]
+}

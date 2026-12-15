@@ -1,0 +1,11 @@
+node_modules/
+dist/
+out/
+.suite-dev/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+
+# La clave privada de firma nunca va al repo.
+*.pem

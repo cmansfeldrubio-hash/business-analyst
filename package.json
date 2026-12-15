@@ -1,0 +1,51 @@
+{
+  "name": "suite-agent-business-analyst",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Soher Analyst: agente de la Suite de Agentes.",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "suite-agent dev",
+    "build": "vite build -c vite.ui.config.ts && vite build -c vite.backend.config.ts",
+    "pack:agent": "suite-agent pack",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "arch:check": "depcruise src --config .dependency-cruiser.cjs",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm arch:check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@suite/agent-runtime": "npm:@cmansfeldrubio-hash/suite-agent-runtime@^1.0.0",
+    "@suite/contract": "npm:@cmansfeldrubio-hash/suite-contract@^1.0.0",
+    "@suite/ui-kit": "npm:@cmansfeldrubio-hash/suite-ui-kit@^1.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "create-suite-agent": "npm:@cmansfeldrubio-hash/create-suite-agent@^1.0.0",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

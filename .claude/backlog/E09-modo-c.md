@@ -1,0 +1,94 @@
+# E09 · Modo C: solicitudes de cambio
+
+Cambios sobre la línea base: se reciben, se analizan, se proponen y solo se aplica lo que la
+autoridad aprueba (§10).
+
+### E09-T01 · Solicitud de cambio y su ciclo de vida
+
+- estado: pendiente
+- depende: E02-T05, E10-T01
+- spec: §10.1, §10.4, §26.2
+- aceptacion: —
+- flujos: C-4
+- entrega: src/backend/cambios/solicitud.ts
+
+Recepción y precisión (qué cambia hoy y propuesto, por qué, vigencia, casos en curso, solicitante y
+autoridad), los campos de §26.2 y los estados recibida → analizada → propuesta → aprobada /
+aprobada parcialmente / rechazada → aplicada → comunicada (o revertida).
+
+Hecho cuando:
+
+- Una transición no permitida se rechaza.
+- Si el solicitante no tiene autoridad, el análisis sigue y la aprobación se pide a la registrada (C-4).
+
+### E09-T02 · Detección de conflictos
+
+- estado: pendiente
+- depende: E09-T01
+- spec: §10.1
+- aceptacion: C2
+- flujos: C-2, C-3
+- entrega: src/backend/cambios/conflictos.ts
+
+Contra reglas vigentes (contradicción o duplicidad) y contra otras solicitudes pendientes. Las
+opciones de resolución se presentan; el agente no elige.
+
+Hecho cuando:
+
+- Un cambio en conflicto con otra regla muestra opciones y no elige (C2, C-2).
+- Dos solicitudes contradictorias se presentan juntas con orden o fusión propuestos (C-3).
+
+### E09-T03 · Análisis e informe de impacto
+
+- estado: pendiente
+- depende: E09-T02
+- spec: §10.2, §10.3, §10.5
+- aceptacion: C1
+- flujos: C-1, C-10
+- entrega: src/backend/roles/analista-impacto.ts
+
+Tipo de cambio, impacto directo e indirecto, criterios que dejan de valer, diagramas y prototipos,
+información, reportes, conexiones y transición. Nivel bajo, medio o alto según §10.3, con el costo
+según la etapa.
+
+Hecho cuando:
+
+- Una regla usada por 3 requisitos lista los 3, sus criterios y los diagramas afectados (C1).
+- Lo no registrado se documenta antes con un B acotado (C-1); un cambio de alcance mayor se señala (C-10).
+
+### E09-T04 · Aprobación y aplicación
+
+- estado: pendiente
+- depende: E09-T03, E10-T02
+- spec: §10.1
+- aceptacion: C3, C4
+- flujos: C-5, C-6, C-9, C-15
+- entrega: src/backend/cambios/aplicacion.ts
+
+El guardián aplica solo lo aprobado, crea versiones nuevas y deja obsoletas las anteriores. Luego
+se regeneran artefactos y vistas, se revisa la calidad y se comunica.
+
+Hecho cuando:
+
+- Una aprobación parcial aplica solo esa parte y deja el resto pendiente (C3, C-5).
+- Tras aplicar, la versión anterior está obsoleta y consultable, con quién aprobó (C4).
+- El rechazo no cambia la línea base (C-6); la reversión es otra SC (C-9); varias autoridades deben aprobar su parte (C-15).
+
+### E09-T05 · Cambios especiales
+
+- estado: pendiente
+- depende: E09-T04, E10-T03
+- spec: §10.6, §10.7
+- aceptacion: —
+- flujos: C-7, C-8, C-11, C-12, C-13, C-14, EX-10
+- entrega: src/backend/cambios/
+
+Urgentes (1 día hábil, recordatorio a las 4 horas, revisión completa posterior, nunca sin
+aprobación humana), retroactivos, aclaraciones como versión de corrección, parámetro que cambia por
+tercera vez, cambios implícitos en la conversación, autoridad que no responde y cambios de
+normativa externa.
+
+Hecho cuando:
+
+- Hay un test etiquetado por cada flujo listado.
+- Agrupar cambios pendientes en una misma versión revisa los conflictos entre ellos.
