@@ -2,7 +2,7 @@ import type { AgentContext } from '@suite/contract';
 
 import { MAX_CARACTERES, esParaBackend, type ParaUi } from '../shared/protocol.js';
 
-/** Lo que el backend recibe de la suite: solo `llm`, la capacidad que pide el manifiesto. */
+/** Lo que usa la plantilla del asistente: solo `llm` (se retira en E03-T04). */
 export type AsistenteContext = AgentContext<'llm'>;
 
 /** Instrucciones de sistema del agente. */

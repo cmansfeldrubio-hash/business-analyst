@@ -10,14 +10,24 @@ lo leído como dato (§9, §20.4, §21).
 - spec: §9.6, §9.1
 - aceptacion: —
 - flujos: EX-4
-- entrega: src/backend/fuentes/ingesta.ts
+- entrega: src/shared/zip/, src/shared/lectores/, src/shared/protocol.ts, src/backend/fuentes/ingesta.ts
 
-Recibir archivos desde la UI, leer los formatos decididos en el ADR 0002, dividir por partes con un
-índice para consultas posteriores e inventariar (qué hay y qué falta).
+Lectores puros en `src/shared/lectores/` (ADR 0003): txt, md, docx, pdf con texto, csv y xlsx; la UI
+los ejecuta al adjuntar y envía texto, estructura y metadatos. El backend divide por partes con un
+índice para consultas posteriores e inventaria (qué hay y qué falta).
 
 Hecho cuando:
 
-- Un material ilegible se informa con su nombre y motivo, y se pide otra versión o un resumen (EX-4).
+- Un material ilegible (escaneado, cifrado, formato no soportado, demasiado grande o con texto
+  extraído ilegible) se informa con su nombre y motivo, y se pide otra versión o un resumen (EX-4).
+- Hay tests de cada lector con archivos mínimos de cada formato, y del zip (lectura deflate,
+  escritura _store_ con CRC-32 y fechas inyectadas).
+- `parametros.ts` tiene el tamaño máximo de adjunto y el umbral de legibilidad.
+- El texto oculto de Word y el invisible de PDF salen marcados como ocultos.
+- `tsconfig.shared.json` no incluye el DOM: las API web que usan los lectores (`TextDecoder`,
+  `DecompressionStream`, `ReadableStream`…) se declaran en `src/shared/` con tipos mínimos.
+- El lector docx devuelve las etiquetas `w:sdt` y el mensaje del material leído las lleva.
+- Un PDF mínimo con xref en flujo, `/ObjStm` y fuente Identity-H con `ToUnicode` se lee bien.
 - El índice permite volver a una parte concreta sin releer todo.
 
 ### E07-T02 · Extracción con fuente, confianza y jerarquía
@@ -65,8 +75,8 @@ Hecho cuando:
 - entrega: src/backend/fuentes/actas.ts
 
 El agente no asiste a reuniones. Las notas o actas se procesan como material: los acuerdos quedan
-por validar hasta que cada autoridad los confirme.
+por validar, con el interesado que debe confirmarlos, hasta que el usuario los confirme.
 
 Hecho cuando:
 
-- Un acta con "se acordó X" produce X por validar con la autoridad que debe confirmarlo (SE-4).
+- Un acta con "se acordó X" produce X por validar con el interesado que debe confirmarlo (SE-4).

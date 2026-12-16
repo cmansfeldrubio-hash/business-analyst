@@ -43,10 +43,11 @@ Hecho cuando:
 - depende: E04-T02
 - spec: §6.5
 - aceptacion: —
-- flujos: AR-1, AR-2, AR-3, AR-4, AR-5, AR-6, AR-7, AR-8, AR-9, AR-10
+- flujos: AR-1, AR-2, AR-3, AR-4, AR-5, AR-6, AR-7, AR-8, AR-9
 - entrega: src/backend/arranque.ts
 
-Cada flujo AR-1 a AR-10 tal como lo describe la tabla de §6.5.
+Cada flujo AR-1 a AR-9 tal como lo describe la tabla de §6.5, leído según el ADR 0002 (usuario
+único). AR-10 queda excluido: el usuario es siempre el dueño del documento.
 
 Hecho cuando:
 

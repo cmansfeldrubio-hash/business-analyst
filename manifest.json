@@ -7,8 +7,28 @@
     "backend": "dist/backend.mjs",
     "ui": "dist/ui/index.html"
   },
-  "capabilities": ["llm"],
+  "capabilities": ["llm", "storage"],
   "metrics": [
+    {
+      "name": "elementos_registrados",
+      "unit": "elementos",
+      "description": "Elementos que el guardián aceptó en el repositorio"
+    },
+    {
+      "name": "solicitudes_cambio",
+      "unit": "solicitudes",
+      "description": "Solicitudes de cambio abiertas"
+    },
+    {
+      "name": "hallazgos",
+      "unit": "hallazgos",
+      "description": "Hallazgos del revisor de calidad"
+    },
+    {
+      "name": "preguntas_abiertas",
+      "unit": "preguntas",
+      "description": "Preguntas abiertas registradas"
+    },
     {
       "name": "preguntas",
       "unit": "preguntas",
@@ -18,5 +38,8 @@
       "name": "errores",
       "description": "Preguntas que el modelo no pudo responder"
     }
-  ]
+  ],
+  "storage": {
+    "migrations": "migrations"
+  }
 }

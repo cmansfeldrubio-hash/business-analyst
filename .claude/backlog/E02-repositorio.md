@@ -6,13 +6,13 @@ interpretación (§5.1).
 ### E02-T01 · Esquema de persistencia
 
 - estado: pendiente
-- depende: E01-T02, E01-T03, E01-T04, E01-T05, E00-T03
+- depende: E01-T02, E01-T03, E01-T04, E01-T05, E00-T03, E00-T04
 - spec: §12, §20.2
 - aceptacion: —
 - flujos: —
 - entrega: migrations/0001_repositorio.sql, src/backend/repositorio/almacen.ts
 
-Tablas de proyectos, ficha, personas, elementos (una fila por versión), relaciones y registro de
+Tablas de proyectos, ficha, interesados, elementos (una fila por versión), relaciones y registro de
 actividad. Todo lo conversado queda en la base: nada depende de la memoria de la conversación.
 Todas las consultas filtran por proyecto.
 
@@ -48,7 +48,7 @@ Hecho cuando:
 - flujos: —
 - entrega: src/backend/repositorio/actividad.ts
 
-Cada cambio guarda qué rol lo propuso, qué persona lo aprobó, cuándo y por qué solicitud de cambio
+Cada cambio guarda qué rol lo propuso, si lo aprobó el usuario, cuándo y por qué solicitud de cambio
 o decisión. Solo se agrega; nunca se modifica.
 
 Hecho cuando:

@@ -7,17 +7,17 @@ Comprobar de punta a punta que el agente cumple la especificación (§23, §24).
 - estado: pendiente
 - depende: E20-T01, E18-T02, E16-T05, E14-T05, E11-T02, E08-T04, E06-T06
 - spec: §24
-- aceptacion: T1, T2, T3, T4, T5, R1, R2, R3, R4, R5, C1, C2, C3, C4, C5, C6, G1, G2, G3, G4, G5, G6, G7, G8, G9, Q1, Q2, Q3, Q4
+- aceptacion: T1, T2, T3, T4, T5, R1, R2, R3, R4, R5, C1, C2, C3, C4, C6, G1, G2, G3, G4, G5, G6, G7, G8, G9, Q1, Q2, Q3, Q4
 - flujos: —
 - entrega: src/backend/aceptacion/
 
-Los 29 escenarios de §24 ejecutados contra el orquestador completo (no contra módulos sueltos),
+Los 28 escenarios de §24 (C5 excluido por el ADR 0002) ejecutados contra el orquestador completo (no contra módulos sueltos),
 con `llm` simulado, `storage` en memoria y reloj controlado. Cada test lleva su código y sigue el
 Dado / Cuando / Entonces de la tabla.
 
 Hecho cuando:
 
-- Los 29 escenarios pasan en `pnpm check`.
+- Los 28 escenarios pasan en `pnpm check`.
 - `backlog.mjs validar` no reporta criterios sin test.
 
 ### E22-T02 · Guion de validación con el modelo real

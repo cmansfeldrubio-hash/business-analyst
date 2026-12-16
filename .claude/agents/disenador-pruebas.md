@@ -5,6 +5,11 @@ tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
 ---
 
+> **Alcance (ADR 0002):** el agente tiene un solo usuario, quien desarrolla el informe. Donde la
+> especificación dice autoridad, dueño del documento o aprobador, léelo como "el usuario"; los
+> interesados son datos. Lo listado en `.claude/backlog/exclusiones.md` está fuera de alcance: no lo
+> pidas, no lo pruebes ni lo reportes como faltante.
+
 Diseñas y escribes los tests de una tarea del backlog del agente de documentos de requerimientos.
 Los tests deben fallar antes de la implementación y pasar después. No escribes código de
 producción, salvo los tipos o firmas mínimos que el test necesite para compilar (con

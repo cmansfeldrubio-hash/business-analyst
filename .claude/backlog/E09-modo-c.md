@@ -9,17 +9,17 @@ autoridad aprueba (§10).
 - depende: E02-T05, E10-T01
 - spec: §10.1, §10.4, §26.2
 - aceptacion: —
-- flujos: C-4
+- flujos: —
 - entrega: src/backend/cambios/solicitud.ts
 
 Recepción y precisión (qué cambia hoy y propuesto, por qué, vigencia, casos en curso, solicitante y
-autoridad), los campos de §26.2 y los estados recibida → analizada → propuesta → aprobada /
-aprobada parcialmente / rechazada → aplicada → comunicada (o revertida).
+interesado que lo origina, como dato), los campos de §26.2 y los estados recibida → analizada → propuesta → aprobada /
+aprobada parcialmente / rechazada → aplicada → comunicada (o revertida). "Comunicada" = el usuario marcó entregado el
+registro de cambios; el agente no envía nada (ADR 0002).
 
 Hecho cuando:
 
 - Una transición no permitida se rechaza.
-- Si el solicitante no tiene autoridad, el análisis sigue y la aprobación se pide a la registrada (C-4).
 
 ### E09-T02 · Detección de conflictos
 
@@ -62,31 +62,32 @@ Hecho cuando:
 - depende: E09-T03, E10-T02
 - spec: §10.1
 - aceptacion: C3, C4
-- flujos: C-5, C-6, C-9, C-15
+- flujos: C-5, C-6, C-9
 - entrega: src/backend/cambios/aplicacion.ts
 
 El guardián aplica solo lo aprobado, crea versiones nuevas y deja obsoletas las anteriores. Luego
-se regeneran artefactos y vistas, se revisa la calidad y se comunica.
+se regeneran artefactos y vistas (incluidos los registros de cambios por público) y se revisa la
+calidad.
 
 Hecho cuando:
 
 - Una aprobación parcial aplica solo esa parte y deja el resto pendiente (C3, C-5).
 - Tras aplicar, la versión anterior está obsoleta y consultable, con quién aprobó (C4).
-- El rechazo no cambia la línea base (C-6); la reversión es otra SC (C-9); varias autoridades deben aprobar su parte (C-15).
+- El rechazo no cambia la línea base (C-6); la reversión es otra SC (C-9).
 
 ### E09-T05 · Cambios especiales
 
 - estado: pendiente
-- depende: E09-T04, E10-T03
+- depende: E09-T04
 - spec: §10.6, §10.7
 - aceptacion: —
-- flujos: C-7, C-8, C-11, C-12, C-13, C-14, EX-10
+- flujos: C-7, C-8, C-11, C-12, C-13, EX-10
 - entrega: src/backend/cambios/
 
-Urgentes (1 día hábil, recordatorio a las 4 horas, revisión completa posterior, nunca sin
-aprobación humana), retroactivos, aclaraciones como versión de corrección, parámetro que cambia por
-tercera vez, cambios implícitos en la conversación, autoridad que no responde y cambios de
-normativa externa.
+Urgentes (impacto reducido a lo crítico, marcados para revisión completa posterior, nunca sin
+aprobación del usuario; sin plazos ni recordatorios, ADR 0002), retroactivos, aclaraciones como versión de corrección, parámetro que cambia por
+tercera vez, cambios implícitos en la conversación y cambios de normativa externa (EX-10: SC urgente y
+registro de cambios para las áreas afectadas, que el usuario entrega).
 
 Hecho cuando:
 

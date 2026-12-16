@@ -8,7 +8,7 @@ import { Asistente } from './asistente.js';
 
 let stop: (() => void) | null = null;
 
-export default defineAgent<'llm'>({
+export default defineAgent<'llm' | 'storage'>({
   activate(context) {
     const asistente = new Asistente(context);
     stop = context.ui.onMessage((message) => {

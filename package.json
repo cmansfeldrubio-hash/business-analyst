@@ -12,7 +12,7 @@
     "dev": "suite-agent dev",
     "build": "vite build -c vite.ui.config.ts && vite build -c vite.backend.config.ts",
     "pack:agent": "suite-agent pack",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p tsconfig.shared.json",
     "lint": "eslint .",
     "test": "vitest run",
     "arch:check": "depcruise src --config .dependency-cruiser.cjs",
