@@ -76,7 +76,7 @@ Hecho cuando:
 
 ### E00-T04 · Reloj inyectable
 
-- estado: pendiente
+- estado: hecha
 - depende: E00-T03
 - spec: §5.5, §20.1
 - aceptacion: —

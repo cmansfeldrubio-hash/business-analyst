@@ -11,9 +11,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const RAIZ = resolve('.');
 const ESLINT = join(RAIZ, 'node_modules', 'eslint', 'bin', 'eslint.js');
-const carpetas = ['ui', 'shared'].map((d) =>
-  join(RAIZ, 'src', d, `__prueba_lint_${String(process.pid)}__`),
-);
+const LADOS = ['ui', 'shared', 'backend'] as const;
+const carpetas = LADOS.map((d) => join(RAIZ, 'src', d, `__prueba_lint_${String(process.pid)}__`));
 
 afterAll(() => {
   for (const c of carpetas) rmSync(c, { recursive: true, force: true });
@@ -25,9 +24,11 @@ interface Resultado {
 }
 
 /** Escribe los archivos, corre ESLint y devuelve, por archivo, las reglas que fallaron. */
-function lint(archivos: Record<'ui' | 'shared', Record<string, string>>): Map<string, string[]> {
+function lint(
+  archivos: Record<(typeof LADOS)[number], Record<string, string>>,
+): Map<string, string[]> {
   const rutas: string[] = [];
-  for (const [i, lado] of (['ui', 'shared'] as const).entries()) {
+  for (const [i, lado] of LADOS.entries()) {
     const carpeta = carpetas[i] ?? '';
     mkdirSync(carpeta, { recursive: true });
     for (const [nombre, contenido] of Object.entries(archivos[lado])) {
@@ -57,7 +58,7 @@ function lint(archivos: Record<'ui' | 'shared', Record<string, string>>): Map<st
 
 const CONTEXTO = "import type { AgentUiContext } from '@suite/contract';\n";
 
-describe('reglas de lint (ADR 0001 y ADR 0003)', () => {
+describe('reglas de lint (ADR 0001, ADR 0003 y E00-T04)', () => {
   let r = new Map<string, string[]>();
   beforeAll(() => {
     r = lint({
@@ -75,6 +76,22 @@ describe('reglas de lint (ADR 0001 y ADR 0003)', () => {
         'self.ts': 'export const s = self;\n',
         // Solo ES2023: las API web las declarará E07-T01 (tsconfig.shared.json no trae el DOM).
         'puro.ts': 'export const t = [1, 2, 3].at(-1);\n',
+      },
+      backend: {
+        'fecha-now.ts': 'export const t = Date.now();\n',
+        'fecha-new.ts': 'export const t = new Date();\n',
+        'fecha-llamada.ts': 'export const t = Date();\n',
+        'azar.ts': 'export const t = Math.random();\n',
+        'uuid.ts': 'export const t = crypto.randomUUID();\n',
+        'aleatorios.ts': 'export const t = crypto.getRandomValues(new Uint8Array(4));\n',
+        'performance.ts': 'export const t = performance.now();\n',
+        'fecha-sin-parentesis.ts':
+          '// eslint-disable-next-line new-parens\nexport const t = new Date;\n',
+        'global-date.ts': 'export const t = globalThis.Date.now();\n',
+        'desestructura-now.ts': 'const { now } = Date;\nexport const t = now();\n',
+        'referencia-now.ts': 'export const f = Date.now;\n',
+        'hrtime.ts': 'export const t = process.hrtime.bigint();\n',
+        'fecha-dada.ts': "export const t = new Date('2026-01-05T09:00:00.000Z').getTime();\n",
       },
     });
   }, 120_000);
@@ -101,5 +118,29 @@ describe('reglas de lint (ADR 0001 y ADR 0003)', () => {
 
   it('shared/ sí usa JavaScript estándar', () => {
     expect(r.get('puro.ts')).toEqual([]);
+  });
+
+  it.each([
+    'fecha-now.ts',
+    'fecha-new.ts',
+    'fecha-llamada.ts',
+    'azar.ts',
+    'uuid.ts',
+    'aleatorios.ts',
+    'performance.ts',
+    'fecha-sin-parentesis.ts',
+    'global-date.ts',
+    'desestructura-now.ts',
+    'referencia-now.ts',
+    'hrtime.ts',
+  ])('el backend no lee la hora ni el azar fuera de index.ts: %s', (archivo) => {
+    const reglas = r.get(archivo) ?? [];
+    expect(
+      reglas.some((x) => x === 'no-restricted-syntax' || x === 'no-restricted-properties'),
+    ).toBe(true);
+  });
+
+  it('el backend sí construye fechas a partir de un instante dado', () => {
+    expect(r.get('fecha-dada.ts')).toEqual([]);
   });
 });

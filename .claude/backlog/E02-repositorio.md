@@ -32,6 +32,13 @@ Hecho cuando:
 
 Valida cada propuesta contra las 9 reglas de integridad y la tabla de permisos por rol interno. Si
 la rechaza, devuelve la regla incumplida al rol que la propuso. Misma propuesta, misma respuesta.
+La forma de cada elemento ya la valida `validarElemento` (E01-T01); aquí van los permisos por rol (por ejemplo, solo el
+revisor de calidad propone hallazgos y solo propone hallazgos). Para las transiciones de estado usa
+`validarTransicion` (E01-T02); el causante `usuario-via-sc` solo vale si la solicitud existe, está aprobada y aplicada.
+Las relaciones (E01-T03) pasan por `agregarRelacion`, también las que salen de atributos (`unirRelaciones`), y
+`reemplazadoPor` debe coincidir con el inverso de `reemplaza`. Para la regla 8 usa `revisarVigencias` (E01-T04) después de
+`revisarReemplazos`. Un requisito que aplica una regla reemplazada sigue apuntando a ella: la versión que rige en una
+fecha se resuelve con `reglaVigente` sobre su familia.
 
 Hecho cuando:
 
