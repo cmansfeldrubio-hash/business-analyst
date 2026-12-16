@@ -87,32 +87,70 @@ describe('reglas de dependencias (ADR 0001)', () => {
   });
 });
 
-describe('reglas de dependencias del guardián (ADR 0004, ADR 0005)', () => {
+describe('reglas de dependencias del guardián (ADR 0004, ADR 0005, ADR 0006)', () => {
   const ALMACEN =
     'export interface LecturaAlmacen { readonly x: number }\nexport function crearAlmacen(): number { return 1; }\n';
   const APROBACION =
     'export interface AprobacionHumana { readonly fecha: string }\nexport function aprobacionDelUsuario(): AprobacionHumana { return { fecha: "" }; }\n';
 
-  it('[ADR 0005] almacen-solo-guardian: otro módulo del backend no importa crearAlmacen', () => {
+  const ACTIVIDAD =
+    'export interface Actividad { readonly x: number }\nexport function crearActividad(): Actividad { return { x: 1 }; }\n';
+
+  it('[ADR 0006] almacen-solo-actividad: otro módulo del backend no importa crearAlmacen', () => {
     const reglas = violaciones({
       'src/backend/repositorio/almacen.ts': ALMACEN,
       'src/backend/malo.ts':
         "import { crearAlmacen } from './repositorio/almacen.js';\nexport const x = crearAlmacen;\n",
     });
-    expect(reglas).toContain('almacen-solo-guardian');
+    expect(reglas).toContain('almacen-solo-actividad');
   });
 
-  it('[ADR 0005] almacen-solo-guardian: el guardián, el registro, los tests y los tipos sí', () => {
-    const valor = "import { crearAlmacen } from './almacen.js';\nexport const x = crearAlmacen;\n";
+  it('[ADR 0006] almacen-solo-actividad: el guardián tampoco importa crearAlmacen', () => {
     const reglas = violaciones({
       'src/backend/repositorio/almacen.ts': ALMACEN,
-      'src/backend/repositorio/guardian.ts': valor,
+      'src/backend/repositorio/guardian.ts':
+        "import { crearAlmacen } from './almacen.js';\nexport const x = crearAlmacen;\n",
+    });
+    expect(reglas).toContain('almacen-solo-actividad');
+  });
+
+  it('[ADR 0006] almacen-solo-actividad: el registro de actividad, los tests y los tipos sí', () => {
+    const valor = "import { crearAlmacen } from './almacen.js';\nexport const x = crearAlmacen;\n";
+    const tipo =
+      "import type { LecturaAlmacen } from './almacen.js';\nexport const f = (l: LecturaAlmacen) => l.x;\n";
+    const reglas = violaciones({
+      'src/backend/repositorio/almacen.ts': ALMACEN,
       'src/backend/repositorio/actividad.ts': valor,
       'src/backend/repositorio/almacen.test.ts': valor,
+      'src/backend/repositorio/actividad.test.ts': valor,
+      'src/backend/repositorio/guardian.ts': tipo,
       'src/backend/lector.ts':
         "import type { LecturaAlmacen } from './repositorio/almacen.js';\nexport const f = (l: LecturaAlmacen) => l.x;\n",
     });
-    expect(reglas).not.toContain('almacen-solo-guardian');
+    expect(reglas).not.toContain('almacen-solo-actividad');
+  });
+
+  it('[ADR 0006] actividad-solo-guardian: otro módulo del backend no importa crearActividad', () => {
+    const reglas = violaciones({
+      'src/backend/repositorio/actividad.ts': ACTIVIDAD,
+      'src/backend/orquestador.ts':
+        "import { crearActividad } from './repositorio/actividad.js';\nexport const x = crearActividad;\n",
+    });
+    expect(reglas).toContain('actividad-solo-guardian');
+  });
+
+  it('[ADR 0006] actividad-solo-guardian: el guardián, los tests y los tipos sí', () => {
+    const valor =
+      "import { crearActividad } from './actividad.js';\nexport const x = crearActividad;\n";
+    const reglas = violaciones({
+      'src/backend/repositorio/actividad.ts': ACTIVIDAD,
+      'src/backend/repositorio/guardian.ts': valor,
+      'src/backend/repositorio/actividad.test.ts': valor,
+      'src/backend/repositorio/guardian.test.ts': valor,
+      'src/backend/historial.ts':
+        "import type { Actividad } from './repositorio/actividad.js';\nexport const f = (a: Actividad) => a.x;\n",
+    });
+    expect(reglas).not.toContain('actividad-solo-guardian');
   });
 
   it('[ADR 0005] aprobacion-solo-orquestador: un rol interno no crea una aprobación', () => {

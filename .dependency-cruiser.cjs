@@ -107,17 +107,32 @@ module.exports = {
       to: { dependencyTypes: ['core'] },
     },
     {
-      name: 'almacen-solo-guardian',
+      name: 'almacen-solo-actividad',
       severity: 'error',
       comment:
-        'Solo el guardián y su registro escriben en el repositorio: el resto importa del almacén ' +
-        'solo tipos (LecturaAlmacen) (ADR 0004, ADR 0005).',
+        'Solo el registro de actividad escribe en el repositorio: el resto importa del almacén ' +
+        'solo tipos (LecturaAlmacen) (ADR 0004, ADR 0006).',
       from: {
         path: '^src/',
-        pathNot: ['^src/backend/repositorio/(guardian|actividad)\\.ts$', '\\.test\\.tsx?$'],
+        pathNot: ['^src/backend/repositorio/actividad\\.ts$', '\\.test\\.tsx?$'],
       },
       to: {
         path: '^src/backend/repositorio/almacen\\.ts$',
+        dependencyTypesNot: ['type-only'],
+      },
+    },
+    {
+      name: 'actividad-solo-guardian',
+      severity: 'error',
+      comment:
+        'Al registro de actividad le escribe solo el guardián, después de validar (ADR 0006). El ' +
+        'resto importa de él solo tipos.',
+      from: {
+        path: '^src/',
+        pathNot: ['^src/backend/repositorio/guardian\\.ts$', '\\.test\\.tsx?$'],
+      },
+      to: {
+        path: '^src/backend/repositorio/actividad\\.ts$',
         dependencyTypesNot: ['type-only'],
       },
     },

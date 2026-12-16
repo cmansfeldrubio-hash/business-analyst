@@ -62,7 +62,7 @@ Hecho cuando:
 
 ### E02-T03 · Registro de actividad inmutable
 
-- estado: pendiente
+- estado: hecha
 - depende: E02-T02
 - spec: §5.5
 - aceptacion: —
