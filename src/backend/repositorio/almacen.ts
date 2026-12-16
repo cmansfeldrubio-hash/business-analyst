@@ -28,9 +28,9 @@ export interface EntradaNueva {
   readonly proyectoId: string;
   readonly entradaId: string;
   readonly fecha: Instante;
-  /** Rol interno que propuso el cambio, o `usuario`. El vocabulario lo fija E02-T03. */
+  /** Rol interno que propuso el cambio. El vocabulario está en `shared/dominio/roles.ts`. */
   readonly rol: string;
-  /** Qué se aplicó: elemento, ficha, interesado, relación… */
+  /** Qué clase de cambio es. El vocabulario lo fija el registro (`actividad.ts`, ADR 0006). */
   readonly tipo: string;
   /** La aprobación del usuario, si la hubo (§18.3). */
   readonly aprobacion?: Json;

@@ -39,19 +39,12 @@ import {
 } from '../dominio/relaciones.js';
 import type { Identificadores, Reloj } from '../dominio/reloj.js';
 import { revisarReemplazos, revisarVigencias } from '../dominio/versiones.js';
-import {
-  crearAlmacen,
-  type Entrada,
-  type EscrituraAlmacen,
-  type Ficha,
-  type Json,
-  type LecturaAlmacen,
-  type Proyecto,
-} from './almacen.js';
+import { NOMBRES_ROL, esRolInterno, type RolInterno } from '../../shared/dominio/roles.js';
+import { crearActividad, type EntradaActividad, type Operacion } from './actividad.js';
+import type { Json, LecturaAlmacen } from './almacen.js';
 import type { AprobacionHumana, VersionAprobada } from './aprobacion.js';
 
-/** Los roles internos de §5.2: los que proponen elementos más el modelador y el redactor. */
-export type RolInterno = RolProponente | 'modelador' | 'redactor';
+export type { RolInterno };
 
 /** Un elemento nuevo. El guardián le asigna el identificador (ADR 0005). */
 export interface PropuestaElementoNuevo {
@@ -155,7 +148,7 @@ export interface Rechazo {
 export type ResultadoAplicar =
   | {
       readonly ok: true;
-      readonly entrada: Entrada;
+      readonly entrada: EntradaActividad;
       /** Clave local → identificador asignado. */
       readonly ids: Readonly<Record<string, string>>;
       /** Las versiones escritas, en el orden del lote. */
@@ -186,26 +179,8 @@ export interface DependenciasGuardian {
 // ---------------------------------------------------------------------------------------------
 // Vocabularios
 
-const ROLES_INTERNOS: readonly RolInterno[] = [
-  'orquestador',
-  'entrevistador',
-  'analista-fuentes',
-  'analista-impacto',
-  'modelador',
-  'redactor',
-  'revisor-calidad',
-];
-
 /** Cómo se nombra cada rol en un rechazo (R-6). */
-const NOMBRE_ROL: Readonly<Record<RolInterno, string>> = {
-  orquestador: 'orquestador',
-  entrevistador: 'entrevistador',
-  'analista-fuentes': 'analista de fuentes',
-  'analista-impacto': 'analista de impacto',
-  modelador: 'modelador',
-  redactor: 'redactor',
-  'revisor-calidad': 'revisor de calidad',
-};
+const NOMBRE_ROL = NOMBRES_ROL;
 
 /** Las 9 reglas de integridad (§12.6), tal como las enuncia la especificación. */
 const REGLAS_INTEGRIDAD: Readonly<Record<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, string>> = {
@@ -273,9 +248,6 @@ const esObjeto = (v: unknown): v is Datos =>
 const esPrefijo = (v: unknown): v is Prefijo =>
   typeof v === 'string' && (PREFIJOS as readonly string[]).includes(v);
 
-const esRolInterno = (v: unknown): v is RolInterno =>
-  typeof v === 'string' && (ROLES_INTERNOS as readonly string[]).includes(v);
-
 const esEstado = (v: unknown): v is Estado =>
   typeof v === 'string' && (ESTADOS as readonly string[]).includes(v);
 
@@ -323,94 +295,32 @@ function cambiaContenido(a: Datos, b: Datos): boolean {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Operaciones de la carga del registro
-
-type Operacion =
-  | { readonly op: 'version'; readonly elemento: Elemento }
-  | { readonly op: 'abrir' | 'cerrar'; readonly relacion: Relacion }
-  | { readonly op: 'interesado'; readonly interesado: Interesado }
-  | { readonly op: 'ficha'; readonly ficha: Ficha }
-  | { readonly op: 'proyecto'; readonly proyecto: Proyecto };
-
-/** Aplica a las proyecciones las operaciones de una entrada, con su secuencia (ADR 0001). */
-async function proyectar(almacen: EscrituraAlmacen, entrada: Entrada): Promise<void> {
-  const carga = entrada.carga as unknown as { readonly operaciones: readonly Operacion[] };
-  const p = entrada.proyectoId;
-  const s = entrada.secuencia;
-  for (const o of carga.operaciones) {
-    switch (o.op) {
-      case 'version':
-        await almacen.guardarVersion(p, o.elemento, s);
-        break;
-      case 'abrir':
-        await almacen.abrirRelacion(p, o.relacion, s);
-        break;
-      case 'cerrar':
-        await almacen.cerrarRelacion(p, o.relacion, s);
-        break;
-      case 'interesado':
-        await almacen.guardarInteresado(p, o.interesado, s);
-        break;
-      case 'ficha':
-        await almacen.guardarFicha(p, o.ficha, s);
-        break;
-      case 'proyecto':
-        await almacen.guardarProyecto(o.proyecto, s);
-        break;
-    }
-  }
-  await almacen.marcarProyeccion(p, s);
-}
-
-// ---------------------------------------------------------------------------------------------
 // El guardián
 
-/** El guardián sobre el `storage` del agente (§12.6, ADR 0001). */
+/**
+ * El guardián sobre el `storage` del agente (§12.6, ADR 0001). Valida; la escritura la hace el
+ * registro de actividad (`actividad.ts`), que deja la entrada y proyecta (§5.5, ADR 0006).
+ */
 export function crearGuardian(dependencias: DependenciasGuardian): Guardian {
-  const almacen = crearAlmacen(dependencias.storage);
-  const { reloj, ids } = dependencias;
-
-  /** Proyecta lo que el registro tiene y las proyecciones todavía no (ADR 0001). */
-  async function ponerAlDia(proyectoId: string): Promise<void> {
-    const desde = await almacen.proyeccionHasta(proyectoId);
-    for (const e of await almacen.entradas(proyectoId, desde)) await proyectar(almacen, e);
-  }
-
-  const lectura: LecturaAlmacen = {
-    entradas: (p, desde) => almacen.entradas(p, desde),
-    ultimaSecuencia: (p) => almacen.ultimaSecuencia(p),
-    proyeccionHasta: (p) => almacen.proyeccionHasta(p),
-    proyectos: () => almacen.proyectos(),
-    proyecto: (p) => almacen.proyecto(p),
-    ficha: (p) => almacen.ficha(p),
-    interesados: (p) => almacen.interesados(p),
-    elemento: (p, id) => almacen.elemento(p, id),
-    versiones: (p, id) => almacen.versiones(p, id),
-    elementos: (p) => almacen.elementos(p),
-    relaciones: (p) => almacen.relaciones(p),
-  };
+  const actividad = crearActividad(dependencias);
+  const { reloj } = dependencias;
+  const { lectura } = actividad;
 
   return {
     lectura,
     async aplicar(proyectoId, propuestas, aprobacion) {
-      await ponerAlDia(proyectoId);
+      await actividad.ponerAlDia(proyectoId);
       const ahora = reloj.ahora();
-      const resultado = await validar(almacen, proyectoId, propuestas, ahora, aprobacion);
+      const resultado = await validar(lectura, proyectoId, propuestas, ahora, aprobacion);
       if (!resultado.ok) return resultado;
-      const { operaciones, rol, solicitud } = resultado;
-      const entrada = await almacen.agregarEntrada({
+      const { operaciones, rol } = resultado;
+      const entrada = await actividad.registrar({
         proyectoId,
-        entradaId: ids.nuevo(),
-        fecha: ahora,
         rol,
-        tipo: 'lote',
-        ...(aprobacion === undefined
-          ? {}
-          : { aprobacion: aJson({ fecha: aprobacion.fecha, elementos: aprobacion.elementos }) }),
-        ...(solicitud === undefined ? {} : { solicitud }),
-        carga: aJson({ operaciones }),
+        operaciones,
+        fecha: ahora,
+        ...(aprobacion === undefined ? {} : { aprobacion }),
       });
-      await proyectar(almacen, entrada);
       return {
         ok: true,
         entrada,
@@ -427,7 +337,6 @@ type Validacion =
       readonly rol: RolInterno;
       readonly operaciones: readonly Operacion[];
       readonly ids: Readonly<Record<string, string>>;
-      readonly solicitud?: string;
     }
   | { readonly ok: false; readonly rechazos: readonly Rechazo[] };
 
@@ -800,14 +709,7 @@ async function validar(
     return { ok: false, rechazos: orden.map((x) => x.r) };
   }
 
-  const solicitud = [...scAplicadasEnLote].sort(comparar)[0];
-  return {
-    ok: true,
-    rol,
-    operaciones,
-    ids: Object.fromEntries(asignados),
-    ...(solicitud === undefined ? {} : { solicitud }),
-  };
+  return { ok: true, rol, operaciones, ids: Object.fromEntries(asignados) };
 }
 
 /** La clave local con la que se propuso `id`, si es nuevo; si no, el propio `id`. */

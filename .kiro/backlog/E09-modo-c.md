@@ -25,6 +25,9 @@ El guardián (E02-T02, ADR 0005) ya exige lo mínimo de la regla 5: pasar una SC
 en parte o rechazada necesita la aprobación del usuario; a aplicada, que esté aprobada; y un
 confirmado cambia solo si su `modificadoPor` es una SC que pasa a aplicada en el mismo lote y lo lista
 en `afectados`. Esta tarea completa el resto del ciclo (comunicada, revertida, aplicación parcial).
+El registro de actividad (E02-T03, ADR 0006) pone en `motivo.solicitudes` las SC que pasan a
+aprobada, aprobada en parte, rechazada o aplicada. Al agregar comunicada y revertida, sumarlas a
+`SC_MOTIVO` en `actividad.ts` y al ADR, para que el registro diga por qué SC se revirtió algo (§5.5).
 
 Hecho cuando:
 
