@@ -28,4 +28,6 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.SUITE_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
       - run: pnpm check
       - run: pnpm format:check
+      # Backlog: formato, dependencias, cobertura de la especificación y tests etiquetados de cada tarea hecha.
+      - run: node .kiro/scripts/backlog.mjs validar
       - run: pnpm build
