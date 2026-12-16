@@ -16,7 +16,8 @@ agenda, vistas y artefactos. Estados de carga y de "sin conexión". Prueba manua
 0003): en el dashboard real se comprueba que la UI puede descargar un `Blob`, llamar a
 `window.print()` y rasterizar un SVG en `canvas`, que un
 documento de dos páginas imprime encabezado y pie en cada una (y una página horizontal), y que un
-mensaje de varios MB cruza el canal.
+mensaje de varios MB cruza el canal. También que el SQLite del host trae JSON1 (`json_valid` en los
+`CHECK` de `0001_repositorio.sql`, ADR 0004).
 
 Hecho cuando:
 
