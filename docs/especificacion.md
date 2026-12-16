@@ -681,6 +681,7 @@ El repositorio es la única fuente de verdad del proyecto. Guarda elementos indi
 | Supuesto | Por validar | Orquestador | Se planteó a un validador |
 | Supuesto o por validar | Confirmado | Autoridad | Aprobación explícita |
 | Supuesto o por validar | Rechazado | Autoridad | Rechazo explícito con motivo |
+| Supuesto o por validar | Obsoleto | Autoridad | Se fusionó con otro o se corrigió su identificador (§12.7), con aprobación explícita |
 | Supuesto o por validar | Supuesto o por validar (nueva versión) | Cualquier rol interno | Información nueva; queda historial |
 | Confirmado | Confirmado (nueva versión) | Autoridad, vía solicitud de cambio | Solicitud aprobada y aplicada |
 | Confirmado | Obsoleto | Autoridad, vía solicitud de cambio | Reemplazado o eliminado |

@@ -92,6 +92,13 @@ const COMUNES = {
   modificadoPor: { k: 'ref', prefijos: ['SC'], opcional: true },
   reemplaza: cualquiera,
   reemplazadoPor: cualquiera,
+  /**
+   * El elemento que sigue en lugar de este, que quedó obsoleto por una fusión (R-1) o una
+   * corrección de identificador (R-3). No es `reemplaza`: no une familias de reglas (ADR 0007).
+   */
+  sustituidoPor: cualquiera,
+  /** Por qué pasó a rechazado u obsoleto (§12.4, EX-2). Obligatorio al rechazar (ADR 0007). */
+  motivoEstado: textoOpcional,
   creado: { k: 'instante' },
   actualizado: { k: 'instante' },
   propuestoPor: { k: 'opcion', valores: ROLES_PROPONENTES },
@@ -360,6 +367,14 @@ export function referenciasDe(e: Elemento): readonly Referencia[] {
   return referenciasEn(e, { ...COMUNES, ...PROPIOS[e.tipo] }, '');
 }
 
+/** Las referencias de unos datos de un tipo, antes de que sean un elemento (§12.6-3). */
+export function referenciasDeDatos(
+  prefijo: Prefijo,
+  datos: Readonly<Record<string, unknown>>,
+): readonly Referencia[] {
+  return referenciasEn(datos, { ...COMUNES, ...PROPIOS[prefijo] }, '');
+}
+
 /**
  * Valida la forma de un elemento (lo usa el guardián). Reporta cada atributo que falta o que no
  * cumple su forma, con su ruta. No mira el repositorio: que las referencias existan lo comprueba
@@ -392,6 +407,18 @@ export function validarElemento(valor: unknown): ResultadoValidacion {
       if (v[atributo] === undefined)
         errores.push({ atributo, motivo: 'falta: es obligatorio si está confirmado' });
     }
+  }
+  if (v.estado === 'rechazado' && v.motivoEstado === undefined) {
+    errores.push({ atributo: 'motivoEstado', motivo: 'falta: un elemento se rechaza con motivo' });
+  }
+  if (v.sustituidoPor !== undefined && v.estado !== 'obsoleto') {
+    errores.push({
+      atributo: 'sustituidoPor',
+      motivo: 'solo un elemento obsoleto está sustituido por otro',
+    });
+  }
+  if (v.sustituidoPor !== undefined && v.sustituidoPor === v.id) {
+    errores.push({ atributo: 'sustituidoPor', motivo: 'un elemento no se sustituye a sí mismo' });
   }
   if (tipo === 'HAL' && v.estadoHallazgo === 'descartado' && v.motivoDescarte === undefined) {
     errores.push({

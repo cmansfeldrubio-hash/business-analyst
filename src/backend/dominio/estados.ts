@@ -99,6 +99,15 @@ export const TRANSICIONES: readonly ReglaTransicion[] = [
     condicion: 'hay información nueva; queda el historial',
   },
   {
+    // ADR 0007: la fusión (R-1) y la corrección de identificador (R-3) dejan obsoleto algo que
+    // todavía no estaba confirmado. Lo decide el usuario.
+    desde: EDITABLES,
+    hacia: ['obsoleto'],
+    nuevaVersion: false,
+    quien: 'usuario',
+    condicion: 'se fusionó con otro o se corrigió su identificador, con aprobación explícita',
+  },
+  {
     desde: ['confirmado'],
     hacia: ['confirmado'],
     nuevaVersion: true,

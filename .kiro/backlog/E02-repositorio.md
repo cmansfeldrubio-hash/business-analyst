@@ -82,9 +82,9 @@ Hecho cuando:
 
 ### E02-T04 · Operaciones especiales del repositorio
 
-- estado: pendiente
+- estado: hecha
 - depende: E02-T03
-- spec: §12.7, §22
+- spec: §12.7, §22, §12.4
 - aceptacion: —
 - flujos: R-1, R-2, R-3, R-5, EX-2
 - entrega: src/backend/repositorio/operaciones.ts

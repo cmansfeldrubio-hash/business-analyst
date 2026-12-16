@@ -109,8 +109,35 @@ export interface PropuestaProyecto {
   readonly nombre: string;
 }
 
+/**
+ * Corrige un identificador mal asignado (§12.7 R-3, ADR 0007): no se renombra ni se reutiliza. El
+ * guardián copia el contenido a un elemento nuevo con el identificador correcto y deja el anterior
+ * obsoleto, sustituido por el nuevo, en una sola entrada. Lo transmite el orquestador: con la
+ * aprobación del usuario si el anterior no está confirmado, o con una SC aprobada que se aplica en
+ * el mismo lote si lo está.
+ */
+export interface PropuestaCorreccionId {
+  readonly tipo: 'elemento-corregir-id';
+  readonly rol: RolInterno;
+  /** El identificador mal asignado. */
+  readonly id: string;
+  readonly version: number;
+  /** Clave local del elemento correcto. */
+  readonly clave: string;
+  /** El tipo correcto (puede ser el mismo). */
+  readonly prefijo: Prefijo;
+  /** Un número concreto que nunca se usó; si no, el siguiente libre. */
+  readonly idPropuesto?: string;
+  /** Ajustes al contenido copiado (otro tipo pide otros atributos); `null` quita uno. */
+  readonly cambios?: Readonly<Record<string, unknown>>;
+  /** SC aprobada que autoriza tocar un confirmado. */
+  readonly solicitud?: string;
+  readonly motivo: string;
+}
+
 export type Propuesta =
   | PropuestaElementoNuevo
+  | PropuestaCorreccionId
   | PropuestaCambio
   | PropuestaRelacion
   | PropuestaInteresado
@@ -205,6 +232,25 @@ const NO_CONTENIDO = new Set<string>([
   ...DE_CONFIRMACION,
   'estado',
   'modificadoPor',
+  // ADR 0007: acompañan el paso a obsoleto o rechazado, no son contenido
+  'sustituidoPor',
+  'motivoEstado',
+]);
+
+/**
+ * Lo que no pasa del identificador mal asignado al correcto (R-3, ADR 0007): lo que fija el
+ * guardián, la certeza y los enlaces de versión. `reemplaza` no se copia porque dos reglas que
+ * reemplazan a la misma serían un problema de §12.6-8.
+ */
+const NO_SE_COPIAN = new Set<string>([
+  ...DEL_GUARDIAN,
+  ...DE_CONFIRMACION,
+  'estado',
+  'modificadoPor',
+  'reemplaza',
+  'reemplazadoPor',
+  'sustituidoPor',
+  'motivoEstado',
 ]);
 
 const REQUISITOS: readonly Prefijo[] = ['RF', 'RNF'];
@@ -430,7 +476,7 @@ async function validar(
   }
   const errorDeClave = new Map<number, string>();
   propuestas.forEach((p, i) => {
-    if (p.tipo !== 'elemento-nuevo') return;
+    if (p.tipo !== 'elemento-nuevo' && p.tipo !== 'elemento-corregir-id') return;
     if (!esPrefijo(p.prefijo)) {
       errorDeClave.set(i, `"${String(p.prefijo)}" no es un tipo de elemento (§12.1).`);
       return;
@@ -496,6 +542,137 @@ async function validar(
         estado.set(id, e);
         tocados.push({ propuesta: i, despues: e });
         operaciones.push({ op: 'version', elemento: e });
+        break;
+      }
+      case 'elemento-corregir-id': {
+        // R-3 (ADR 0007): el correcto es un elemento nuevo con el contenido del anterior, y el
+        // anterior queda obsoleto, sustituido por él. Nada se renombra ni se reutiliza.
+        if (rol !== 'orquestador') {
+          rechazar(
+            { tipo: 'permiso' },
+            `Corregir un identificador lo transmite el orquestador, con la decisión del usuario; no el ${NOMBRE_ROL[rol]}.`,
+            { ...de, elemento: p.id },
+          );
+          break;
+        }
+        const error = errorDeClave.get(i);
+        if (error !== undefined) {
+          if (error === '')
+            rechazar(
+              { tipo: 'integridad', numero: 1 },
+              `El identificador ${String(p.idPropuesto)} ya se usó: un identificador no se reutiliza, aunque el elemento esté obsoleto.`,
+              { ...de, elemento: p.clave },
+            );
+          else rechazar({ tipo: 'forma' }, error, { ...de, elemento: p.clave });
+          break;
+        }
+        const id = asignados.get(p.clave);
+        const anterior = estado.get(p.id);
+        if (id === undefined) break;
+        if (anterior === undefined) {
+          rechazar({ tipo: 'forma' }, `${p.id} no existe.`, { ...de, elemento: p.id });
+          break;
+        }
+        if (p.version !== anterior.version) {
+          rechazar(
+            { tipo: 'version' },
+            `La propuesta parte de la versión ${String(p.version)} de ${p.id}, y la actual es la ${String(anterior.version)}.`,
+            { ...de, elemento: p.id },
+          );
+          break;
+        }
+        // El identificador o el tipo correcto lo eligió el usuario (ADR 0007)
+        const decidida = aprobadas.get(p.id);
+        const correcto = p.idPropuesto ?? p.prefijo;
+        if (decidida?.decision === 'obsoletar' && decidida.corregidoComo !== correcto) {
+          rechazar(
+            { tipo: 'aprobacion' },
+            `El usuario decidió corregir ${p.id} como ${String(decidida.corregidoComo)}, y la propuesta lo corrige como ${correcto}.`,
+            { ...de, elemento: p.id },
+          );
+          break;
+        }
+        const ajustes = p.cambios ?? {};
+        const delGuardian = atributosDelGuardian(ajustes);
+        if (delGuardian !== undefined) {
+          rechazar(delGuardian.regla, delGuardian.motivo, { ...de, elemento: p.clave });
+          break;
+        }
+        // La aprobación es sobre el anterior: el correcto lleva su mismo contenido. Solo se
+        // adaptan los atributos propios que cambian con el tipo, y no nace una SC ni un hallazgo,
+        // que tienen su propio rol (§5.2, ADR 0007).
+        if (p.prefijo === 'SC' || p.prefijo === 'HAL') {
+          rechazar(
+            { tipo: 'permiso' },
+            `Una corrección de identificador no crea un elemento de tipo ${TIPOS[p.prefijo].toLowerCase()}: lo propone su rol.`,
+            { ...de, elemento: p.clave },
+          );
+          break;
+        }
+        const adaptables = new Set([
+          ...atributosPropios(p.prefijo),
+          ...atributosPropios(anterior.tipo),
+        ]);
+        const ajenos = Object.keys(ajustes).filter((k) => !adaptables.has(k));
+        if (ajenos.length > 0) {
+          rechazar(
+            { tipo: 'permiso' },
+            `Al corregir el identificador solo se adaptan los atributos propios del tipo; ${ajenos.join(', ')} es contenido y lo cambia el rol que corresponde.`,
+            { ...de, elemento: p.clave },
+          );
+          break;
+        }
+        const copiado: Record<string, unknown> = Object.fromEntries(
+          Object.entries({ ...anterior, ...ajustes }).filter(
+            ([k, v]) => !NO_SE_COPIAN.has(k) && v !== null,
+          ),
+        );
+        // Lo confirmado vuelve a validarse con su identificador correcto (ADR 0007)
+        copiado.estado = anterior.estado === 'supuesto' ? 'supuesto' : 'por-validar';
+        const nuevo: PropuestaElementoNuevo = {
+          tipo: 'elemento-nuevo',
+          rol,
+          clave: p.clave,
+          prefijo: p.prefijo,
+          datos: copiado,
+        };
+        const e = nuevoElemento(nuevo, id, rol, ahora, asignados, rechazar, i, true);
+        if (e === undefined) break;
+        const r = cambiarElemento(
+          {
+            tipo: 'elemento-cambio',
+            rol,
+            id: p.id,
+            version: p.version,
+            cambios: {
+              estado: 'obsoleto',
+              sustituidoPor: id,
+              ...(p.solicitud === undefined ? {} : { modificadoPor: p.solicitud }),
+            },
+            motivo: p.motivo,
+          },
+          estado,
+          repo,
+          aprobadas,
+          aprobacion,
+          rol,
+          ahora,
+          asignados,
+          true,
+        );
+        if (!r.ok) {
+          rechazar(r.regla, r.motivo, { ...de, elemento: p.id, ...r.extra });
+          break;
+        }
+        estado.set(id, e);
+        estado.set(r.elemento.id, r.elemento);
+        tocados.push({ propuesta: i, despues: e });
+        tocados.push({
+          propuesta: i,
+          despues: r.elemento,
+          ...(r.viaSc === undefined ? {} : { viaSc: r.viaSc }),
+        });
+        operaciones.push({ op: 'version', elemento: e }, { op: 'version', elemento: r.elemento });
         break;
       }
       case 'elemento-cambio': {
@@ -734,11 +911,11 @@ function atributosDelGuardian(
       regla: { tipo: 'integridad', numero: 4 },
       motivo: `Trae ${confirmacion.join(' y ')}: ningún rol interno confirma; lo hace el usuario con su aprobación.`,
     };
-  const fijos = DEL_GUARDIAN.filter((k) => Object.hasOwn(datos, k));
+  const fijos = [...DEL_GUARDIAN, 'motivoEstado'].filter((k) => Object.hasOwn(datos, k));
   if (fijos.length > 0)
     return {
       regla: { tipo: 'forma' },
-      motivo: `Trae ${fijos.join(', ')}, que asigna el guardián.`,
+      motivo: `Trae ${fijos.join(', ')}, que asigna el guardián (el motivo va en la propuesta).`,
     };
   return undefined;
 }
@@ -762,6 +939,8 @@ function nuevoElemento(
   asignados: ReadonlyMap<string, string>,
   rechazar: Rechazar,
   i: number,
+  /** El elemento sale de una corrección de identificador (R-3): no lo redacta el rol. */
+  porCorreccion = false,
 ): Elemento | undefined {
   const de = { propuesta: i, elemento: p.clave };
   if (!esObjeto(p.datos)) {
@@ -781,7 +960,7 @@ function nuevoElemento(
     );
     return undefined;
   }
-  if (!puedeProponerTipo(rol, p.prefijo)) {
+  if (!porCorreccion && !puedeProponerTipo(rol, p.prefijo)) {
     rechazar(
       { tipo: 'permiso' },
       `El ${NOMBRE_ROL[rol]} no propone elementos de tipo ${TIPOS[p.prefijo].toLowerCase()}.`,
@@ -863,6 +1042,8 @@ function cambiarElemento(
   rol: RolInterno,
   ahora: string,
   asignados: ReadonlyMap<string, string>,
+  /** El cambio sale de una corrección de identificador, que ya comprobó `corregidoComo`. */
+  desdeCorreccion = false,
 ): ResultadoCambio {
   if (!esObjeto(p.cambios)) return falla({ tipo: 'forma' }, 'Los cambios deben ser un objeto.');
   const delGuardian = atributosDelGuardian(p.cambios);
@@ -958,7 +1139,8 @@ function cambiarElemento(
   }
 
   // Permisos (§5.2, ADR 0005)
-  const permiso = permisoDeCambio(rol, actual.tipo, causante, contenido, decisionDeSc);
+  const aplicaSc = decisionDeSc && base.estadoSolicitud === 'aplicada';
+  const permiso = permisoDeCambio(rol, actual.tipo, causante, contenido, decisionDeSc, aplicaSc);
   if (permiso !== undefined) return falla({ tipo: 'permiso' }, permiso);
 
   // Lo que se aplica es lo que decidió el usuario, no lo que elija quien transmite (§18.2)
@@ -970,14 +1152,29 @@ function cambiarElemento(
         ? 'aprobar'
         : hacia === 'rechazado' || (decisionDeSc && nuevoSc === 'rechazada')
           ? 'rechazar'
-          : undefined;
-    const decidio = aprobadas.get(p.id)?.decision;
+          : hacia === 'obsoleto' && desde !== 'confirmado'
+            ? 'obsoletar'
+            : undefined;
+    const decision = aprobadas.get(p.id);
+    const decidio = decision?.decision;
     if (pide !== decidio)
       return falla(
         { tipo: 'aprobacion' },
         pide === undefined
           ? `La aprobación del usuario sobre ${p.id} no corresponde a este cambio.`
           : `El usuario decidió ${String(decidio)} ${p.id}, y la propuesta pide ${pide}.`,
+      );
+    // Con "obsoletar", el destino también lo decidió el usuario (ADR 0007). La corrección de
+    // identificador lo comprueba con `corregidoComo` antes de llegar aquí.
+    if (pide === 'obsoletar' && !desdeCorreccion && decision?.corregidoComo !== undefined)
+      return falla(
+        { tipo: 'aprobacion' },
+        `El usuario decidió corregir el identificador de ${p.id}: eso se hace con una corrección, no con un cambio.`,
+      );
+    if (pide === 'obsoletar' && !desdeCorreccion && decision?.sustituidoPor !== base.sustituidoPor)
+      return falla(
+        { tipo: 'aprobacion' },
+        `El usuario decidió fusionar ${p.id} en ${String(decision?.sustituidoPor)}, y la propuesta lo sustituye por ${String(base.sustituidoPor)}.`,
       );
   }
 
@@ -1000,6 +1197,26 @@ function cambiarElemento(
     base.confirmadoPor = USUARIO.nombre;
     base.fechaConfirmacion = aprobacion.fecha;
   }
+  // Un no confirmado queda obsoleto solo si se fusionó o se corrigió: lo sustituye otro (§12.4)
+  if (hacia === 'obsoleto' && desde !== 'confirmado' && typeof base.sustituidoPor !== 'string')
+    return falla(
+      { tipo: 'transicion' },
+      `${p.id} no está confirmado: queda obsoleto solo si se fusionó con otro o se corrigió su identificador (sustituidoPor). Para descartarlo, se rechaza con motivo.`,
+    );
+  // Lo que sustituye a otro sigue vigente: no está obsoleto ni rechazado (ADR 0007)
+  if (typeof base.sustituidoPor === 'string' && base.sustituidoPor !== actual.sustituidoPor) {
+    const destino = estado.get(base.sustituidoPor);
+    if (destino !== undefined && ESTADOS_FINALES.includes(destino.estado))
+      return falla(
+        { tipo: 'transicion' },
+        `${base.sustituidoPor} está ${destino.estado}: no puede sustituir a ${p.id}.`,
+      );
+  }
+
+  // El motivo del paso a rechazado u obsoleto queda en el elemento (EX-2, ADR 0007)
+  const motivo = p.motivo?.trim();
+  if ((hacia === 'rechazado' || hacia === 'obsoleto') && hacia !== desde && motivo)
+    base.motivoEstado = motivo;
   base.version = actual.version + 1;
   base.actualizado = ahora;
   base.propuestoPor = rol;
@@ -1024,6 +1241,8 @@ function permisoDeCambio(
   causante: Causante,
   contenido: boolean,
   decisionDeSc: boolean,
+  /** Solo pasa una SC aprobada a aplicada: el orquestador también la aplica (ADR 0005, 0007). */
+  aplicaSc = false,
 ): string | undefined {
   const nombre = NOMBRE_ROL[rol];
   const tipo = TIPOS[prefijo].toLowerCase();
@@ -1039,7 +1258,7 @@ function permisoDeCambio(
       ? undefined
       : `Aplicar una solicitud de cambio lo hacen el analista de impacto o el orquestador, no el ${nombre}.`;
   if (rol === 'orquestador')
-    return !contenido || prefijo === 'PA'
+    return !contenido || prefijo === 'PA' || aplicaSc
       ? undefined
       : `El orquestador no cambia el contenido de un ${tipo}: solo propone la ficha y preguntas abiertas.`;
   return puedeProponerTipo(rol, prefijo)
