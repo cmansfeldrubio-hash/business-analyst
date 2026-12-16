@@ -1,0 +1,25 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Resumen del backlog al iniciar",
+      "description": "Equivale al SessionStart de .claude/settings.json: añade el resumen del backlog al contexto.",
+      "trigger": "SessionStart",
+      "action": { "type": "command", "command": "node .kiro/scripts/backlog.mjs resumen" },
+      "timeout": 15,
+      "enabled": true
+    },
+    {
+      "name": "Formatear al guardar",
+      "description": "Equivale al PostToolUse (Write|Edit) de .claude/settings.json: pasa Prettier al archivo que escribió el agente.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx|js|mjs|cjs|json|md|css|html|ya?ml)$",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/scripts/formatear.mjs \"{{filePath}}\""
+      },
+      "timeout": 30,
+      "enabled": true
+    }
+  ]
+}

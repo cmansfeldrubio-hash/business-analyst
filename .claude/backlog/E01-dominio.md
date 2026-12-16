@@ -5,7 +5,7 @@ principio 1).
 
 ### E01-T01 · Tipos de elemento y atributos
 
-- estado: pendiente
+- estado: hecha
 - depende: E00-T01
 - spec: §4, §12.1, §12.2, §12.3
 - aceptacion: —
@@ -25,7 +25,7 @@ Hecho cuando:
 
 ### E01-T02 · Estados y transiciones
 
-- estado: pendiente
+- estado: hecha
 - depende: E01-T01
 - spec: §12.4, §2
 - aceptacion: —
@@ -44,7 +44,7 @@ Hecho cuando:
 
 ### E01-T03 · Relaciones con sentido inverso deducido
 
-- estado: pendiente
+- estado: hecha
 - depende: E01-T01
 - spec: §12.5
 - aceptacion: —
@@ -61,7 +61,7 @@ Hecho cuando:
 
 ### E01-T04 · Versiones de elemento y vigencia de reglas
 
-- estado: pendiente
+- estado: hecha
 - depende: E01-T01
 - spec: §10.6, §12.6
 - aceptacion: —

@@ -71,6 +71,49 @@ export default defineConfig(
     },
   },
 
+  // Reloj y azar inyectados (ADR 0001, E00-T04): solo backend/index.ts los lee.
+  {
+    files: ['src/backend/**/*.ts'],
+    ignores: ['src/backend/index.ts', 'src/backend/pruebas/**', 'src/**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+          "NewExpression[callee.name='Date'][arguments.length=0]",
+          "CallExpression[callee.name='Date']",
+          "CallExpression[callee.object.name='Math'][callee.property.name='random']",
+          "MemberExpression[property.name='randomUUID']",
+          "MemberExpression[property.name='getRandomValues']",
+          "CallExpression[callee.object.name='performance'][callee.property.name='now']",
+          "MemberExpression[object.name='globalThis'][property.name=/^(Date|Math|crypto|performance|process)$/]",
+        ].map((selector) => ({
+          selector,
+          message:
+            'La hora y el azar se inyectan (Reloj, Identificadores): solo backend/index.ts los lee (ADR 0001).',
+        })),
+      ],
+      // Atrapa también la referencia sin llamar y la desestructuración (`const { now } = Date`).
+      'no-restricted-properties': [
+        'error',
+        ...[
+          ['Date', 'now'],
+          ['Math', 'random'],
+          ['performance', 'now'],
+          ['performance', 'timeOrigin'],
+          ['process', 'hrtime'],
+          ['crypto', 'randomUUID'],
+          ['crypto', 'getRandomValues'],
+        ].map(([object, property]) => ({
+          object,
+          property,
+          message:
+            'La hora y el azar se inyectan (Reloj, Identificadores): solo backend/index.ts los lee (ADR 0001).',
+        })),
+      ],
+    },
+  },
+
   // shared/ corre en el backend, la UI y los tests (Node sin DOM): sin API del DOM (ADR 0003).
   {
     files: ['src/shared/**/*.{ts,tsx}'],

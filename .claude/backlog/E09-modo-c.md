@@ -15,7 +15,12 @@ autoridad aprueba (§10).
 Recepción y precisión (qué cambia hoy y propuesto, por qué, vigencia, casos en curso, solicitante y
 interesado que lo origina, como dato), los campos de §26.2 y los estados recibida → analizada → propuesta → aprobada /
 aprobada parcialmente / rechazada → aplicada → comunicada (o revertida). "Comunicada" = el usuario marcó entregado el
-registro de cambios; el agente no envía nada (ADR 0002).
+registro de cambios; el agente no envía nada (ADR 0002). Completa el tipo SC de `shared/dominio/elementos.ts`
+(E01-T01): impacto con criterios, diagramas y prototipos, e información, reportes y conexiones; decisiones pendientes con
+sus opciones estructuradas (sin elegir ninguna, §2). Versiones de regla (E01-T04): un cambio con fecha de corte crea
+una regla nueva que "reemplaza" a la anterior, y se crea al aplicar la solicitud, en la misma operación que cierra la
+vigencia de la anterior. Así una propuesta por validar no choca con la regla 8. Una aclaración es una nueva versión
+propia, con el mismo id.
 
 Hecho cuando:
 
