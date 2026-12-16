@@ -63,5 +63,8 @@ revisar. Máximo 3 ciclos; si quedan hallazgos, informa al usuario y no marques 
 
 1. `node .kiro/scripts/backlog.mjs marcar <ID> hecha` (falla si faltan tests etiquetados).
 2. `node .kiro/scripts/backlog.mjs resumen`.
-3. Informa al usuario: qué se construyó, qué tests lo cubren, decisiones tomadas, tareas nuevas
-   agregadas y cuál es la siguiente tarea. No hagas commit salvo que el usuario lo pida.
+3. Abre el PR de la tarea según "Un PR por tarea completa" en
+   `.kiro/steering/notas-de-trabajo.md`: rama propia, un commit, push y `gh pr create`. No lo
+   mergees.
+4. Informa al usuario: qué se construyó, qué tests lo cubren, decisiones tomadas, tareas nuevas
+   agregadas, el enlace del PR y cuál es la siguiente tarea.

@@ -20,6 +20,9 @@ Hecho cuando:
 
 - Cada tipo de aprobación de §18.1 resuelve al usuario.
 - Un dato atribuido a un interesado queda por validar hasta que el usuario lo confirme.
+- Antes de confirmar un elemento cuyo `duenoDeNegocio` (E01-T05) es `ninguna` o `conflicto`, el
+  agente se lo muestra al usuario y le pregunta quién es el dueño (§3.1-3); no bloquea la
+  confirmación.
 
 ### E10-T02 · Puertas de aprobación y validez
 

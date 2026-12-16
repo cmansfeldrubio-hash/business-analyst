@@ -39,6 +39,10 @@ Las relaciones (E01-T03) pasan por `agregarRelacion`, también las que salen de 
 `reemplazadoPor` debe coincidir con el inverso de `reemplaza`. Para la regla 8 usa `revisarVigencias` (E01-T04) después de
 `revisarReemplazos`. Un requisito que aplica una regla reemplazada sigue apuntando a ella: la versión que rige en una
 fecha se resuelve con `reglaVigente` sobre su familia.
+Los interesados (E01-T05) se validan con `validarInteresado` y `validarInteresados`. Que
+`origen.nombre`, `responsable`, `RN.autoridad` y `SUP.validarCon` nombren a un interesado registrado
+no es regla de integridad de §12.6: si no está, el orquestador o el revisor de calidad lo plantean al
+usuario, sin rechazar la propuesta.
 
 Hecho cuando:
 

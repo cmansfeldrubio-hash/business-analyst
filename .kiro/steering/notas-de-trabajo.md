@@ -11,7 +11,23 @@ Lo que se aprendió trabajando en el repo y no está en otro archivo. Complement
 - **No leer** archivos `*.pem`, `.env` ni `.env.*` (en `.claude/settings.json` era una prohibición
   del agente). La clave privada de firma nunca entra al repo ni se imprime; el token del SDK va en
   `NODE_AUTH_TOKEN` y los secretos de CI los configura el usuario, nunca se pegan en el chat.
-- El repositorio es **público**. Commit y push solo cuando el usuario lo pide.
+- El repositorio es **público**. Fuera del cierre de una tarea, commit y push solo cuando el usuario
+  lo pide.
+
+## Un PR por tarea completa
+
+Cada tarea del backlog que queda `hecha` se entrega en su propio PR (lo pidió el usuario):
+
+- Rama `<tema>-<id>` en minúsculas (por ejemplo `personas-e01-t05`), creada desde `main` al día. Si
+  el PR de la tarea anterior todavía no está mergeado y la nueva depende de él, la rama sale de la
+  rama anterior y el PR lo dice.
+- Un commit con los archivos de la tarea, incluidas las notas que dejó en otras tareas del backlog.
+  Mensaje en español: `Título de la tarea (ID)`. Antes de hacerlo, `git status` para no incluir
+  cambios ajenos ni archivos `.env` o `*.pem`.
+- `git push -u origin <rama>` y `gh pr create --base main`. El cuerpo dice qué se construyó, qué
+  tests lo cubren, las decisiones tomadas y las notas agregadas a otras tareas.
+- El PR **no se mergea**: lo revisa y lo mergea el usuario. Se le pasa el enlace.
+- La tarea siguiente empieza en una rama nueva, nunca encima de `main` con cambios sin commitear.
 
 ## Comandos que se corren sin preguntar
 

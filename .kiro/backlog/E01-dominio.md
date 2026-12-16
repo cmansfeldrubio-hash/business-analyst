@@ -79,7 +79,7 @@ Hecho cuando:
 
 ### E01-T05 · Usuario e interesados
 
-- estado: pendiente
+- estado: hecha
 - depende: E01-T01
 - spec: §3, §3.1
 - aceptacion: —
