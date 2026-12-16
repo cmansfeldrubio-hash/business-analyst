@@ -9,6 +9,7 @@ import {
   aportesDe,
   buscarInteresado,
   duenoDeNegocio,
+  interesadosVigentes,
   normalizarNombre,
   validarInteresado,
   validarInteresados,
@@ -358,5 +359,45 @@ describe('Hecho cuando (b): a quién consultar un elemento (§3.1)', () => {
     expect(aQuienConsultar(requisito(), interesados)).toEqual({ tipo: 'ninguna' });
     const reunion = requisito({ origen: { tipo: 'reunion', nombre: 'Comité de créditos' } });
     expect(aQuienConsultar(reunion, interesados)).toEqual({ tipo: 'ninguna' });
+  });
+});
+
+describe('corrección de nombres de interesados (ADR 0005)', () => {
+  const vieja: Interesado = { nombre: 'Ana Rojs', area: 'Riesgo', corregidoA: 'Ana Rojas' };
+  const buena: Interesado = { nombre: 'Ana Rojas', area: 'Riesgo', reglas: ['RN-007'] };
+
+  it('[ADR 0005] corregidoA es un atributo válido de un interesado', () => {
+    expect(errores(vieja)).toEqual([]);
+    expect(atributos(errores({ nombre: 'Ana Rojs', corregidoA: '' }))).toEqual(['corregidoA']);
+  });
+
+  it('[ADR 0005] buscarInteresado sigue la corrección hasta el nombre bueno', () => {
+    // Dado la fila vieja con corregidoA y la buena
+    const lista = [vieja, buena];
+    // Cuando se busca por el nombre mal escrito (con otra forma)
+    // Entonces devuelve la fila con el nombre bueno
+    expect(buscarInteresado('ana  rojs', lista)).toEqual(buena);
+    expect(buscarInteresado('Ana Rojas', lista)).toEqual(buena);
+  });
+
+  it('[ADR 0005] interesadosVigentes excluye la fila corregida', () => {
+    expect(interesadosVigentes([vieja, buena, bruno])).toEqual([buena, bruno]);
+  });
+
+  it('[ADR 0005] la fila corregida no cuenta como dueño de negocio', () => {
+    // Dado una fila vieja que lista la regla y la buena que no
+    const viejaConRegla: Interesado = { ...vieja, reglas: ['RN-007'] };
+    const buenaSinRegla: Interesado = { nombre: 'Ana Rojas', area: 'Riesgo' };
+    // Entonces la fila vieja no aporta dueño
+    expect(duenoDeNegocio(regla(), [viejaConRegla, buenaSinRegla])).toEqual({ tipo: 'ninguna' });
+  });
+
+  it('[ADR 0005] una autoridad con el nombre viejo resuelve a la persona buena, sin conflicto', () => {
+    // Dado una regla cuya autoridad está escrita con el nombre viejo y la buena que la lista
+    const r = regla({ autoridad: 'Ana Rojs' });
+    // Entonces es una sola persona: la del nombre bueno
+    const dueno = duenoDeNegocio(r, [vieja, buena]);
+    expect(dueno.tipo).toBe('una');
+    if (dueno.tipo === 'una') expect(dueno.interesado).toEqual(buena);
   });
 });

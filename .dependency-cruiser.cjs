@@ -106,6 +106,40 @@ module.exports = {
       from: { path: '^src/ui/' },
       to: { dependencyTypes: ['core'] },
     },
+    {
+      name: 'almacen-solo-guardian',
+      severity: 'error',
+      comment:
+        'Solo el guardián y su registro escriben en el repositorio: el resto importa del almacén ' +
+        'solo tipos (LecturaAlmacen) (ADR 0004, ADR 0005).',
+      from: {
+        path: '^src/',
+        pathNot: ['^src/backend/repositorio/(guardian|actividad)\\.ts$', '\\.test\\.tsx?$'],
+      },
+      to: {
+        path: '^src/backend/repositorio/almacen\\.ts$',
+        dependencyTypesNot: ['type-only'],
+      },
+    },
+    {
+      name: 'aprobacion-solo-orquestador',
+      severity: 'error',
+      comment:
+        'La aprobación humana nace de una acción de la UI: solo la crean el orquestador y las ' +
+        'aprobaciones; el resto importa solo su tipo (ADR 0001, ADR 0005).',
+      from: {
+        path: '^src/',
+        pathNot: [
+          '^src/backend/orquestador\\.ts$',
+          '^src/backend/aprobaciones/',
+          '\\.test\\.tsx?$',
+        ],
+      },
+      to: {
+        path: '^src/backend/repositorio/aprobacion\\.ts$',
+        dependencyTypesNot: ['type-only'],
+      },
+    },
   ],
   options: {
     doNotFollow: { path: ['node_modules'] },

@@ -86,3 +86,56 @@ describe('reglas de dependencias (ADR 0001)', () => {
     expect(reglas).not.toContain('pruebas-solo-en-tests');
   });
 });
+
+describe('reglas de dependencias del guardián (ADR 0004, ADR 0005)', () => {
+  const ALMACEN =
+    'export interface LecturaAlmacen { readonly x: number }\nexport function crearAlmacen(): number { return 1; }\n';
+  const APROBACION =
+    'export interface AprobacionHumana { readonly fecha: string }\nexport function aprobacionDelUsuario(): AprobacionHumana { return { fecha: "" }; }\n';
+
+  it('[ADR 0005] almacen-solo-guardian: otro módulo del backend no importa crearAlmacen', () => {
+    const reglas = violaciones({
+      'src/backend/repositorio/almacen.ts': ALMACEN,
+      'src/backend/malo.ts':
+        "import { crearAlmacen } from './repositorio/almacen.js';\nexport const x = crearAlmacen;\n",
+    });
+    expect(reglas).toContain('almacen-solo-guardian');
+  });
+
+  it('[ADR 0005] almacen-solo-guardian: el guardián, el registro, los tests y los tipos sí', () => {
+    const valor = "import { crearAlmacen } from './almacen.js';\nexport const x = crearAlmacen;\n";
+    const reglas = violaciones({
+      'src/backend/repositorio/almacen.ts': ALMACEN,
+      'src/backend/repositorio/guardian.ts': valor,
+      'src/backend/repositorio/actividad.ts': valor,
+      'src/backend/repositorio/almacen.test.ts': valor,
+      'src/backend/lector.ts':
+        "import type { LecturaAlmacen } from './repositorio/almacen.js';\nexport const f = (l: LecturaAlmacen) => l.x;\n",
+    });
+    expect(reglas).not.toContain('almacen-solo-guardian');
+  });
+
+  it('[ADR 0005] aprobacion-solo-orquestador: un rol interno no crea una aprobación', () => {
+    const reglas = violaciones({
+      'src/backend/repositorio/aprobacion.ts': APROBACION,
+      'src/backend/roles/entrevistador.ts':
+        "import { aprobacionDelUsuario } from '../repositorio/aprobacion.js';\nexport const x = aprobacionDelUsuario;\n",
+    });
+    expect(reglas).toContain('aprobacion-solo-orquestador');
+  });
+
+  it('[ADR 0005] aprobacion-solo-orquestador: el orquestador, las aprobaciones, los tests y los tipos sí', () => {
+    const reglas = violaciones({
+      'src/backend/repositorio/aprobacion.ts': APROBACION,
+      'src/backend/orquestador.ts':
+        "import { aprobacionDelUsuario } from './repositorio/aprobacion.js';\nexport const x = aprobacionDelUsuario;\n",
+      'src/backend/aprobaciones/desde-ui.ts':
+        "import { aprobacionDelUsuario } from '../repositorio/aprobacion.js';\nexport const x = aprobacionDelUsuario;\n",
+      'src/backend/repositorio/guardian.test.ts':
+        "import { aprobacionDelUsuario } from './aprobacion.js';\nexport const x = aprobacionDelUsuario;\n",
+      'src/backend/repositorio/guardian.ts':
+        "import type { AprobacionHumana } from './aprobacion.js';\nexport const f = (a: AprobacionHumana) => a.fecha;\n",
+    });
+    expect(reglas).not.toContain('aprobacion-solo-orquestador');
+  });
+});

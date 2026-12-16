@@ -38,6 +38,13 @@ después, el impacto y las opciones. La aprobación solo nace de una acción tip
 la versión de los elementos. Se registra con fecha y versión, y si los elementos cambiaron antes de
 aprobar, se vuelve a pedir. Respuestas: aprobar, aprobar con observaciones, aprobar una parte o
 rechazar con motivo.
+La `AprobacionHumana` ya existe (`repositorio/aprobacion.ts`, ADR 0005): fecha y versiones
+aprobadas. Esta tarea la crea con `aprobacionDelUsuario` desde el mensaje tipado de la UI, en
+`backend/aprobaciones/` (la regla `aprobacion-solo-orquestador` solo permite crearla ahí y en el
+orquestador). El guardián ya rechaza una aprobación cuya versión no es la actual o que es de otro
+proyecto (§18.3). Hoy la decisión es solo aprobar o rechazar: con "aprobar", el orquestador puede
+pasar una SC a aprobada o a aprobada en parte. Al agregar "aprobar una parte", el guardián debe
+exigir esa decisión para `aprobada-parcialmente`.
 
 Hecho cuando:
 

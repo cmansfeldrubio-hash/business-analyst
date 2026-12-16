@@ -23,7 +23,7 @@ Hecho cuando:
 
 ### E02-T02 · Guardián: reglas de integridad y permisos
 
-- estado: pendiente
+- estado: hecha
 - depende: E02-T01
 - spec: §12.6, §5.2
 - aceptacion: C6
@@ -71,6 +71,9 @@ Hecho cuando:
 
 Cada cambio guarda qué rol lo propuso, si lo aprobó el usuario, cuándo y por qué solicitud de cambio
 o decisión. Solo se agrega; nunca se modifica.
+Hoy el guardián (E02-T02) escribe la entrada directamente con `agregarEntrada`, con `rol` = el rol
+del lote, `tipo` = `lote` y la carga `{ operaciones }`. Esta tarea mueve esa escritura a
+`actividad.ts` y fija el vocabulario de `rol` y `tipo` (ADR 0005).
 
 Hecho cuando:
 
