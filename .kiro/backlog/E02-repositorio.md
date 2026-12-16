@@ -5,12 +5,12 @@ interpretación (§5.1).
 
 ### E02-T01 · Esquema de persistencia
 
-- estado: pendiente
+- estado: hecha
 - depende: E01-T02, E01-T03, E01-T04, E01-T05, E00-T03, E00-T04
 - spec: §12, §20.2
 - aceptacion: —
 - flujos: —
-- entrega: migrations/0001_repositorio.sql, src/backend/repositorio/almacen.ts
+- entrega: migrations/0001_repositorio.sql, src/backend/repositorio/almacen.ts, src/backend/pruebas/storage-memoria.ts
 
 Tablas de proyectos, ficha, interesados, elementos (una fila por versión), relaciones y registro de
 actividad. Todo lo conversado queda en la base: nada depende de la memoria de la conversación.
@@ -43,6 +43,16 @@ Los interesados (E01-T05) se validan con `validarInteresado` y `validarInteresad
 `origen.nombre`, `responsable`, `RN.autoridad` y `SUP.validarCon` nombren a un interesado registrado
 no es regla de integridad de §12.6: si no está, el orquestador o el revisor de calidad lo plantean al
 usuario, sin rechazar la propuesta.
+Los interesados se guardan por nombre normalizado y nada se borra: corregir un nombre mal escrito
+deja la fila anterior. Decidir cómo se corrige (por ejemplo, un atributo de baja o un alias) antes
+de que E04 o E06 registren interesados.
+Escribe con `EscrituraAlmacen` (`repositorio/almacen.ts`, E02-T01): primero `agregarEntrada` y después
+las proyecciones con la secuencia de esa entrada; antes de validar, pone al día lo que falte desde
+`proyeccionHasta`. En una misma entrada no abre y cierra la misma relación; si la cierra y la
+reabre, lo hace en ese orden (`cerrarRelacion` solo cierra lo abierto antes). Arma cada elemento
+siempre con las claves en el mismo orden: `guardarVersion` compara el JSON tal cual. Agrega una regla de
+dependency-cruiser: solo `guardian.ts` y `actividad.ts`
+importan `crearAlmacen`; el resto del backend recibe `LecturaAlmacen` (ADR 0004).
 
 Hecho cuando:
 
@@ -100,4 +110,6 @@ una fecha, la línea base vigente y búsquedas por tipo, estado, etiqueta, fase 
 Hecho cuando:
 
 - El radio de impacto distingue directos e indirectos y no entra en ciclos.
+- El repositorio en una fecha usa las versiones de `elementos` y la vigencia de `relaciones`
+  (`desde_secuencia`, `hasta_secuencia`), según el ADR 0004.
 - La consulta histórica reproduce exactamente un estado pasado.

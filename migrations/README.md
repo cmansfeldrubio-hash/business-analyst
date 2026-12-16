@@ -9,4 +9,5 @@ vez cada uno, al activar el agente (capacidad `storage`).
 - Los tests aplican estas mismas migraciones sobre `node:sqlite` en memoria
   (`src/backend/pruebas/`).
 
-La primera migración (`0001_repositorio.sql`) la crea E02-T01.
+- `0001_repositorio.sql` (E02-T01, ADR 0004): registro, proyecciones de proyectos, ficha,
+  interesados, elementos y relaciones. Ninguna tabla admite `DELETE`.

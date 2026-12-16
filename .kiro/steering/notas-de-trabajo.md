@@ -52,6 +52,11 @@ Cada tarea del backlog que queda `hecha` se entrega en su propio PR (lo pidió e
   reemplazo que contenga `$'`, `$&` o `` $` `` (por ejemplo, la regex `tsx?$'`): se interpretan como
   patrones e insertan el resto del archivo. Así se corrompió `.dependency-cruiser.cjs` dos veces.
   Usar `split(a).join(b)` o una edición directa.
+- **Editar archivos con PowerShell:** no usar `$t.Split('texto') -join …`. En Windows PowerShell,
+  `String.Split` con un texto lo toma como lista de caracteres y corta en cada uno, así que el
+  archivo crece y queda destrozado (pasó con el backlog y con `almacen.ts`). Tampoco pasar
+  here-strings con tildes: la consola los lee con otra codificación. Editar con la herramienta de
+  reemplazo del IDE.
 - **`src/backend/lint.test.ts`** crea carpetas temporales `src/{ui,shared,backend}/__prueba_lint_<pid>__/`
   y las borra al terminar (están en `.gitignore`). Si una ejecución se corta, quedan y hay que
   borrarlas a mano, porque `tsc` y ESLint las verían.

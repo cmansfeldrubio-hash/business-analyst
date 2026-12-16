@@ -98,6 +98,9 @@ vistas }`. Su tipo no admite historial de conversación, y un test lo comprueba.
   (con o sin aprobación humana: también los supuestos y lo por validar), con todas sus
   operaciones en la carga. Por ejemplo, una SC con varios elementos o una fusión R-1 se escribe con
   un solo `INSERT`: queda entera o no queda.
+- > **Modificado en parte por el [ADR 0004](0004-esquema-de-persistencia.md):** no hay proyección
+  > `versiones`, las proyecciones no se reconstruyen en la misma base y la vista histórica sale de
+  > las versiones de `elementos` y la vigencia de `relaciones`.
 - Las proyecciones (`elementos`, `versiones`, `relaciones`, `ficha`, `interesados`,
   `artefactos`, `vistas`, `material`) se actualizan reproduciendo el registro con escrituras
   idempotentes. La tabla `proyeccion_hasta(proyecto_id, secuencia)` guarda hasta dónde se
