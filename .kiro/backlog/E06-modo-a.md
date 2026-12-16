@@ -66,6 +66,9 @@ Hecho cuando:
 Soluciones registradas como idea (no requisito) volviendo al problema; "no sé" como pregunta
 abierta con responsable sugerido; datos de interesados sin confirmar quedan por validar; control de crecimiento del
 alcance; requisitos sin objetivo; pantallas en proyectos sin interfaz.
+Para R2 se usa `aporteDeInteresado(informante, autoridad)` de `shared/dominio/personas.ts`
+(E01-T05): la autoridad conocida queda como `responsable` y, si el elemento es una RN, también como
+`autoridad`, para que `duenoDeNegocio` la vea. Si no se conoce, se le pregunta al usuario (§3.1-3).
 
 Hecho cuando:
 
