@@ -54,6 +54,11 @@ const CAMPOS_INTERESADO = {
   /** Ámbitos (áreas o módulos) de los que es dueño de negocio (§3.1-2). */
   ambitos: { k: 'textos', opcional: true },
   notas: { k: 'texto', opcional: true },
+  /**
+   * Nombre bueno de un interesado registrado con el nombre mal escrito (ADR 0005). La fila vieja no
+   * se borra: las búsquedas siguen esta marca y no cuenta como dueño de nada.
+   */
+  corregidoA: { k: 'texto', opcional: true },
 } as const satisfies Campos;
 
 /** Un interesado: dato del informe, sin poder de aprobación (§3.1, ADR 0002). */
@@ -99,13 +104,27 @@ export function validarInteresados(interesados: readonly Interesado[]): readonly
   return errores;
 }
 
-/** El interesado con ese nombre, comparado normalizado (§3.1). */
+/**
+ * El interesado con ese nombre, comparado normalizado (§3.1). Si ese nombre se corrigió
+ * (`corregidoA`), devuelve el interesado con el nombre bueno (ADR 0005).
+ */
 export function buscarInteresado(
   nombre: string,
   interesados: readonly Interesado[],
 ): Interesado | undefined {
-  const clave = normalizarNombre(nombre);
-  return interesados.find((i) => normalizarNombre(i.nombre) === clave);
+  let clave = normalizarNombre(nombre);
+  // Cada salto va a otro nombre; más saltos que interesados sería un ciclo.
+  for (let saltos = 0; saltos <= interesados.length; saltos++) {
+    const i = interesados.find((x) => normalizarNombre(x.nombre) === clave);
+    if (i?.corregidoA === undefined) return i;
+    clave = normalizarNombre(i.corregidoA);
+  }
+  return undefined;
+}
+
+/** Los interesados vigentes: sin los registros de nombres corregidos (ADR 0005). */
+export function interesadosVigentes(interesados: readonly Interesado[]): readonly Interesado[] {
+  return interesados.filter((i) => i.corregidoA === undefined);
 }
 
 const POR_VALIDAR = 'por-validar' satisfies Estado;
@@ -162,7 +181,8 @@ function una(nombre: string, interesados: readonly Interesado[]): Persona {
 function resolver(candidatos: readonly string[], interesados: readonly Interesado[]): Persona {
   const porClave = new Map<string, string>();
   for (const c of candidatos) {
-    const clave = normalizarNombre(c);
+    // Un nombre corregido cuenta como la persona con el nombre bueno (ADR 0005).
+    const clave = normalizarNombre(buscarInteresado(c, interesados)?.nombre ?? c);
     if (!porClave.has(clave)) porClave.set(clave, c);
   }
   const nombres = [...porClave.values()];
@@ -178,15 +198,17 @@ function resolver(candidatos: readonly string[], interesados: readonly Interesad
  * es un conflicto, que se muestra sin elegir (§2-9).
  */
 export function duenoDeNegocio(elemento: Elemento, interesados: readonly Interesado[]): Persona {
+  // Un registro con el nombre corregido no es dueño de nada: lo es el del nombre bueno.
+  const vigentes = interesadosVigentes(interesados);
   if (elemento.tipo === 'RN') {
     const especificos = [
       ...(elemento.autoridad === undefined ? [] : [elemento.autoridad]),
-      ...interesados.filter((i) => i.reglas?.includes(elemento.id) === true).map((i) => i.nombre),
+      ...vigentes.filter((i) => i.reglas?.includes(elemento.id) === true).map((i) => i.nombre),
     ];
     if (especificos.length > 0) return resolver(especificos, interesados);
   }
   const etiquetas = new Set((elemento.etiquetas ?? []).map(normalizarNombre));
-  const porAmbito = interesados
+  const porAmbito = vigentes
     .filter((i) => (i.ambitos ?? []).some((a) => etiquetas.has(normalizarNombre(a))))
     .map((i) => i.nombre);
   return resolver(porAmbito, interesados);

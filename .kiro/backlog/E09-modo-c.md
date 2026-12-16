@@ -21,6 +21,10 @@ sus opciones estructuradas (sin elegir ninguna, §2). Versiones de regla (E01-T0
 una regla nueva que "reemplaza" a la anterior, y se crea al aplicar la solicitud, en la misma operación que cierra la
 vigencia de la anterior. Así una propuesta por validar no choca con la regla 8. Una aclaración es una nueva versión
 propia, con el mismo id.
+El guardián (E02-T02, ADR 0005) ya exige lo mínimo de la regla 5: pasar una SC a aprobada, aprobada
+en parte o rechazada necesita la aprobación del usuario; a aplicada, que esté aprobada; y un
+confirmado cambia solo si su `modificadoPor` es una SC que pasa a aplicada en el mismo lote y lo lista
+en `afectados`. Esta tarea completa el resto del ciclo (comunicada, revertida, aplicación parcial).
 
 Hecho cuando:
 

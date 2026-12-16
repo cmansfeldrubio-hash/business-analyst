@@ -309,6 +309,57 @@ export type ResultadoValidacion =
 
 const esPrefijo = (v: unknown): v is Prefijo => typeof v === 'string' && Object.hasOwn(TIPOS, v);
 
+/** Los atributos propios de un tipo (§12.3), sin los comunes ni los de certeza. */
+export function atributosPropios(prefijo: Prefijo): readonly string[] {
+  return Object.keys(PROPIOS[prefijo]);
+}
+
+/** Una referencia de un elemento a otro: el atributo (con su ruta) y el identificador. */
+export interface Referencia {
+  readonly atributo: string;
+  readonly id: string;
+}
+
+function referenciasEn(
+  valor: Readonly<Record<string, unknown>>,
+  campos: Campos,
+  prefijo: string,
+): Referencia[] {
+  const salida: Referencia[] = [];
+  for (const [nombre, campo] of Object.entries(campos)) {
+    const v = valor[nombre];
+    const ruta = `${prefijo}${nombre}`;
+    if (v === undefined) continue;
+    if (campo.k === 'ref' && typeof v === 'string') salida.push({ atributo: ruta, id: v });
+    if (campo.k === 'refs' && Array.isArray(v))
+      for (const x of v) if (typeof x === 'string') salida.push({ atributo: ruta, id: x });
+    if (campo.k === 'objeto' && typeof v === 'object' && v !== null)
+      salida.push(
+        ...referenciasEn(v as Readonly<Record<string, unknown>>, campo.campos, `${ruta}.`),
+      );
+    if (campo.k === 'lista' && Array.isArray(v))
+      v.forEach((x: unknown, i) => {
+        if (typeof x === 'object' && x !== null)
+          salida.push(
+            ...referenciasEn(
+              x as Readonly<Record<string, unknown>>,
+              campo.de,
+              `${ruta}[${String(i)}].`,
+            ),
+          );
+      });
+  }
+  return salida;
+}
+
+/**
+ * Todas las referencias de un elemento a otros, según su esquema (§12.6-3): las de los atributos
+ * comunes (`modificadoPor`, `reemplaza`…) y las propias del tipo (`objetivo`, `reglas`…).
+ */
+export function referenciasDe(e: Elemento): readonly Referencia[] {
+  return referenciasEn(e, { ...COMUNES, ...PROPIOS[e.tipo] }, '');
+}
+
 /**
  * Valida la forma de un elemento (lo usa el guardián). Reporta cada atributo que falta o que no
  * cumple su forma, con su ruta. No mira el repositorio: que las referencias existan lo comprueba

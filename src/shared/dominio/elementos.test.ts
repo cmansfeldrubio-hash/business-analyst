@@ -4,6 +4,8 @@ import {
   PREFIJOS,
   PRIORIDADES,
   TIPOS,
+  atributosPropios,
+  referenciasDe,
   validarElemento,
   type Elemento,
   type ErrorDeForma,
@@ -268,5 +270,65 @@ describe('el compilador exige los atributos obligatorios', () => {
       prioridad: 'alta',
     };
     expect([sinTitulo, sinObjetivo, confirmadoSinQuien, prioridad]).toHaveLength(4);
+  });
+});
+
+describe('referencias y atributos propios (§12.6-3, ADR 0005)', () => {
+  it('[§12.6-3] referenciasDe lista las referencias de un requisito con su atributo', () => {
+    // Dado un requisito con objetivo, actor, reglas y criterios
+    const rf: Elemento = {
+      ...comunes,
+      id: 'RF-001',
+      tipo: 'RF',
+      objetivo: 'OBJ-001',
+      actor: 'ACT-002',
+      reglas: ['RN-003', 'RN-004'],
+      criterios: ['CA-005'],
+    };
+    // Cuando se piden sus referencias
+    // Entonces salen todas, cada una con su atributo, y nada más
+    expect([...referenciasDe(rf)].sort((a, b) => (a.id < b.id ? -1 : 1))).toEqual([
+      { atributo: 'actor', id: 'ACT-002' },
+      { atributo: 'criterios', id: 'CA-005' },
+      { atributo: 'objetivo', id: 'OBJ-001' },
+      { atributo: 'reglas', id: 'RN-003' },
+      { atributo: 'reglas', id: 'RN-004' },
+    ]);
+  });
+
+  it('[§12.6-3] referenciasDe incluye las comunes y las anidadas de una solicitud de cambio', () => {
+    // Dado una SC con modificadoPor, afectados e impacto.directos
+    const sc: Elemento = {
+      ...comunes,
+      id: 'SC-002',
+      tipo: 'SC',
+      tipoCambio: 'parametro',
+      motivo: 'normativa',
+      estadoSolicitud: 'propuesta',
+      afectados: ['RN-001'],
+      modificadoPor: 'SC-001',
+      impacto: { nivel: 'medio', directos: ['RF-001', 'CA-001'] },
+    };
+    const refs = referenciasDe(sc);
+    // Entonces aparecen las tres, con la ruta del atributo anidado
+    expect(refs).toContainEqual({ atributo: 'afectados', id: 'RN-001' });
+    expect(refs).toContainEqual({ atributo: 'modificadoPor', id: 'SC-001' });
+    expect(refs).toContainEqual({ atributo: 'impacto.directos', id: 'RF-001' });
+    expect(refs).toContainEqual({ atributo: 'impacto.directos', id: 'CA-001' });
+    expect(refs).toHaveLength(4);
+  });
+
+  it('[§12.6-3] un elemento sin referencias no devuelve ninguna', () => {
+    expect(referenciasDe({ ...comunes, id: 'OBJ-001', tipo: 'OBJ' })).toEqual([]);
+  });
+
+  it('[§12.6-3] atributosPropios separa los de una regla de los de un requisito', () => {
+    expect(atributosPropios('RN')).toContain('condicion');
+    expect(atributosPropios('RN')).toContain('parametros');
+    expect(atributosPropios('RF')).not.toContain('condicion');
+    expect(atributosPropios('RF')).toContain('objetivo');
+    // Los comunes no son propios
+    expect(atributosPropios('RN')).not.toContain('titulo');
+    expect(atributosPropios('OBJ')).toEqual([]);
   });
 });
