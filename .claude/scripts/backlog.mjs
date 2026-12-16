@@ -23,6 +23,26 @@ const ESTADOS = ['pendiente', 'en-curso', 'hecha', 'bloqueada'];
 /** Secciones de la especificación que no piden comportamiento (cómo leer el documento). */
 const SECCIONES_SIN_TAREA = new Set(['1.3', '1.4']);
 
+/** Códigos que una decisión dejó fuera del alcance (`.claude/backlog/exclusiones.md`). */
+function leerExclusiones() {
+  let texto;
+  try {
+    texto = leer(join(DIR_BACKLOG, 'exclusiones.md'));
+  } catch {
+    return new Set();
+  }
+  const codigo = /^(§\d+(?:\.\d+)?|[A-Z]{1,2}-\d+|[A-Z]\d+)$/;
+  const excluidos = new Set();
+  for (const fila of texto.matchAll(/^\| ([^|]+?) +\|/gm)) {
+    const c = fila[1];
+    if (c === 'Código' || /^-+$/.test(c)) continue;
+    if (codigo.test(c)) excluidos.add(c);
+    else console.log(`aviso: exclusiones.md tiene un código no reconocido: ${c}.`);
+  }
+  // Citar una sección padre (§18) no choca con sus subsecciones excluidas (§18.4).
+  return excluidos;
+}
+
 const leer = (ruta) => readFileSync(ruta, 'utf8').replace(/\r\n/g, '\n');
 
 function archivosEpica() {
@@ -279,10 +299,23 @@ function cmdValidar() {
   const flujosTareas = enTareas('flujos');
   const aceptTareas = enTareas('aceptacion');
   const refs = enTareas('spec');
-  const faltan = (conjunto, cubiertos) => [...conjunto].filter((x) => !cubiertos.has(x));
+  const excluidos = leerExclusiones();
+  const faltan = (conjunto, cubiertos) =>
+    [...conjunto].filter((x) => !cubiertos.has(x) && !excluidos.has(x));
   const fF = faltan(flujos, flujosTareas);
   const fA = faltan(aceptacion, aceptTareas);
-  const fS = [...secciones].filter((s) => !refs.has(`§${s}`) && !refs.has(`§${s.split('.')[0]}`));
+  const fS = [...secciones].filter(
+    (s) => !excluidos.has(`§${s}`) && !refs.has(`§${s}`) && !refs.has(`§${s.split('.')[0]}`),
+  );
+  for (const x of excluidos) {
+    const existe = x.startsWith('§')
+      ? secciones.has(x.slice(1))
+      : flujos.has(x) || aceptacion.has(x);
+    if (!existe) errores.push(`Exclusión ${x} no existe en la especificación.`);
+  }
+  for (const t of tareas)
+    for (const x of [...t.flujos, ...t.aceptacion, ...t.spec])
+      if (excluidos.has(x)) errores.push(`${t.id} cita ${x}, que está en exclusiones.md.`);
   if (fF.length) errores.push(`Flujos alternativos sin tarea: ${fF.join(', ')}.`);
   if (fA.length) errores.push(`Criterios de aceptación sin tarea: ${fA.join(', ')}.`);
   if (fS.length)
@@ -309,7 +342,8 @@ function cmdValidar() {
   console.log(
     `Tareas: ${String(tareas.length)} · flujos cubiertos: ${String(flujos.size - fF.length)}/${String(flujos.size)}` +
       ` · criterios: ${String(aceptacion.size - fA.length)}/${String(aceptacion.size)}` +
-      ` · secciones: ${String(secciones.size - fS.length)}/${String(secciones.size)}`,
+      ` · secciones: ${String(secciones.size - fS.length)}/${String(secciones.size)}` +
+      ` (${String(excluidos.size)} excluidos por decisión)`,
   );
   for (const a of avisos) console.log(`aviso: ${a}`);
   if (errores.length) {

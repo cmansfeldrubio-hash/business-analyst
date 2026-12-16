@@ -32,8 +32,12 @@ module.exports = {
       comment:
         'El agente solo depende de @suite/contract, @suite/agent-runtime, @suite/ui-kit y React. ' +
         'Lo demás va compilado dentro del paquete o pide una capacidad a la suite.',
-      // Los tests tienen su regla; los .d.ts solo declaran tipos (p. ej. `vite/client`).
-      from: { path: '^src/', pathNot: ['\\.test\\.tsx?$', '\\.d\\.ts$'] },
+      // Los tests y los dobles de prueba tienen su regla; los .d.ts solo declaran tipos
+      // (p. ej. `vite/client`).
+      from: {
+        path: '^src/',
+        pathNot: ['\\.test\\.tsx?$', '\\.d\\.ts$', '^src/backend/pruebas/'],
+      },
       to: { path: 'node_modules/', pathNot: SDK },
     },
     {
@@ -41,6 +45,13 @@ module.exports = {
       severity: 'error',
       comment: 'Los tests usan el SDK y Vitest.',
       from: { path: '\\.test\\.tsx?$' },
+      to: { path: 'node_modules/', pathNot: [SDK, 'node_modules/(vitest|@vitest)/'] },
+    },
+    {
+      name: 'pruebas-solo-sdk-y-vitest',
+      severity: 'error',
+      comment: 'Los dobles de prueba (src/backend/pruebas/) usan el SDK y Vitest.',
+      from: { path: '^src/backend/pruebas/' },
       to: { path: 'node_modules/', pathNot: [SDK, 'node_modules/(vitest|@vitest)/'] },
     },
     {
@@ -70,6 +81,23 @@ module.exports = {
       comment: 'shared/ corre también en la UI: sin módulos de Node.',
       from: { path: '^src/shared/' },
       to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'backend-sin-node',
+      severity: 'error',
+      comment:
+        'El código del agente usa solo los servicios de sus capacidades, no módulos de Node ' +
+        '(ADR 0001). Los tests y los dobles de prueba (src/backend/pruebas/) sí pueden.',
+      from: { path: '^src/backend/', pathNot: ['^src/backend/pruebas/', '\\.test\\.tsx?$'] },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'pruebas-solo-en-tests',
+      severity: 'error',
+      comment:
+        'Los dobles de prueba (src/backend/pruebas/) solo los importan los tests (ADR 0001).',
+      from: { path: '^src/', pathNot: ['^src/backend/pruebas/', '\\.test\\.tsx?$'] },
+      to: { path: '^src/backend/pruebas/' },
     },
     {
       name: 'ui-sin-node',

@@ -14,7 +14,7 @@ import { MAX_CARACTERES, esParaUi, type ParaBackend } from '../shared/protocol.j
 import { Logo } from './Logo.js';
 
 /** Pregunta y respuesta: la UI solo dibuja; el backend habla con el modelo. */
-export function App(props: { readonly host: AgentUiContext<'llm'> }) {
+export function App(props: { readonly host: AgentUiContext<'llm' | 'storage'> }) {
   const { backend } = props.host;
   const [pregunta, setPregunta] = useState('');
   const [respuesta, setRespuesta] = useState<string | null>(null);

@@ -18,7 +18,7 @@ followSystemTheme(document.documentElement, window.matchMedia('(prefers-color-sc
 const root = createRoot(container);
 
 try {
-  const host = await connectAgentUi<'llm'>();
+  const host = await connectAgentUi<'llm' | 'storage'>();
   root.render(
     <StrictMode>
       <App host={host} />

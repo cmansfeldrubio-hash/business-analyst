@@ -35,7 +35,7 @@ camino normal y luego excepciones, rangos para no funcionales, Dado/Cuando/Enton
 Hecho cuando:
 
 - Muchos "no sé" producen supuestos razonables, preguntas abiertas y a quién preguntar (A-3).
-- Sin métricas de éxito, propone métricas como supuestos asignados a la autoridad (A-12).
+- Sin métricas de éxito, propone métricas como supuestos para que el usuario los valide (A-12).
 
 ### E06-T03 · Palabras gatillo y reglas candidatas
 
@@ -64,13 +64,13 @@ Hecho cuando:
 - entrega: src/backend/modos/a/
 
 Soluciones registradas como idea (no requisito) volviendo al problema; "no sé" como pregunta
-abierta con responsable sugerido; aportes sin autoridad por validar; control de crecimiento del
+abierta con responsable sugerido; datos de interesados sin confirmar quedan por validar; control de crecimiento del
 alcance; requisitos sin objetivo; pantallas en proyectos sin interfaz.
 
 Hecho cuando:
 
 - "Necesitamos una app" queda como idea y se pregunta por el problema (R1, A-1).
-- Una regla aportada por un informante queda por validar con su autoridad como responsable (R2).
+- Una regla aportada por un informante queda por validar con el interesado que debe confirmarla (R2).
 - "No sé" crea una PA con responsable sugerido y el trabajo sigue (R4).
 
 ### E06-T05 · Versiones del descubrimiento

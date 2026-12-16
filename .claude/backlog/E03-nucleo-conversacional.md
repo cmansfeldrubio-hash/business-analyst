@@ -72,6 +72,9 @@ pregunta antes de actuar.
 
 Hecho cuando:
 
+- Se retiran la plantilla `Asistente` y las métricas `preguntas` y `errores` del manifiesto (las
+  reemplazan las de E00-T03); el test del manifiesto pasa a exigir exactamente
+  las métricas propias.
 - Ninguna respuesta tiene más de 4 preguntas y todas informan lo registrado (R5).
 - Si el usuario se frustra, reduce a lo crítico y propone supuestos (EX-5).
 - Publicar, aprobar o comunicar con instrucción ambigua siempre pregunta (EX-12).

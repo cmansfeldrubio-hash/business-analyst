@@ -18,7 +18,7 @@ preguntas de §9.3. Lo validado se convierte en línea base.
 Hecho cuando:
 
 - Sin validación a tiempo no se crea línea base y nada dependiente se confirma (B-7).
-- Las reglas escondidas quedan como RN con su fuente y su autoridad (B-9).
+- Las reglas escondidas quedan como RN con su fuente y su dueño de negocio, por validar (B-9).
 - Variantes por país o sucursal quedan relacionadas y se pregunta el alcance (B-11).
 
 ### E08-T02 · Estado futuro y análisis de brechas
@@ -71,5 +71,5 @@ cuando solo se quiere un cambio puntual.
 
 Hecho cuando:
 
-- Fuentes contradictorias se registran con sugerencia por jerarquía y decisión de la autoridad (B-3).
+- Fuentes contradictorias se registran con sugerencia por jerarquía y la decisión queda en manos del usuario (B-3).
 - B-4 y B-10 tienen su test.

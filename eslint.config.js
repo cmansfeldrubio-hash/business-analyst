@@ -46,5 +46,62 @@ export default defineConfig(
     languageOptions: { globals: { ...globals.browser } },
   },
 
+  // La UI solo habla con el backend (ADR 0001): nunca usa storage ni llm del host directamente.
+  {
+    files: ['src/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'MemberExpression[property.name=/^(storage|llm)$/], MemberExpression[property.value=/^(storage|llm)$/]',
+          message: 'La UI solo usa host.backend; storage y llm pasan por el backend (ADR 0001).',
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='Reflect'] > Literal[value=/^(storage|llm)$/]",
+          message: 'La UI solo usa host.backend; storage y llm pasan por el backend (ADR 0001).',
+        },
+        {
+          selector:
+            'ObjectPattern > Property[key.name=/^(storage|llm)$/], ObjectPattern > Property[key.value=/^(storage|llm)$/]',
+          message: 'La UI solo usa host.backend; storage y llm pasan por el backend (ADR 0001).',
+        },
+      ],
+    },
+  },
+
+  // shared/ corre en el backend, la UI y los tests (Node sin DOM): sin API del DOM (ADR 0003).
+  {
+    files: ['src/shared/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'DOMParser',
+          'XMLSerializer',
+          'document',
+          'window',
+          'self',
+          'navigator',
+          'localStorage',
+        ].map((name) => ({
+          name,
+          message: 'shared/ no usa el DOM: corre también en el backend (ADR 0003).',
+        })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['globalThis', 'self'].flatMap((object) =>
+          ['document', 'window', 'DOMParser', 'XMLSerializer', 'navigator'].map((property) => ({
+            object,
+            property,
+            message: 'shared/ no usa el DOM: corre también en el backend (ADR 0003).',
+          })),
+        ),
+      ],
+    },
+  },
+
   prettier,
 );

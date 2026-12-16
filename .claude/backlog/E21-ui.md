@@ -12,23 +12,30 @@ La UI solo dibuja y envía mensajes; toda la lógica vive en el backend. Usa `@s
 - entrega: src/ui/
 
 Barra lateral con proyecto activo y secciones: conversación, ficha, repositorio, aprobaciones y
-agenda, vistas y artefactos. Estados de carga y de "sin conexión".
+agenda, vistas y artefactos. Estados de carga y de "sin conexión". Prueba manual del host (ADR
+0003): en el dashboard real se comprueba que la UI puede descargar un `Blob`, llamar a
+`window.print()` y rasterizar un SVG en `canvas`, que un
+documento de dos páginas imprime encabezado y pie en cada una (y una página horizontal), y que un
+mensaje de varios MB cruza el canal.
 
 Hecho cuando:
 
 - La navegación funciona sin backend (estados vacíos) y con backend simulado en tests.
+- El resultado de la prueba manual del host queda anotado en el ADR 0003; si algo falla, se abre
+  el ADR alternativo antes de E13-T03 y E16-T04.
 
 ### E21-T02 · Conversación
 
 - estado: pendiente
-- depende: E21-T01, E03-T04
+- depende: E21-T01, E03-T04, E07-T01
 - spec: §2.1, §23
 - aceptacion: —
 - flujos: —
 - entrega: src/ui/conversacion/
 
 Mensajes con avance en vivo, opciones como botones, bloque "registré / supuse / queda pendiente" en
-cada turno y adjuntar material.
+cada turno y adjuntar material: la UI ejecuta los lectores de `src/shared/lectores/` y envía el
+material leído, o el motivo de que no sea legible (ADR 0003).
 
 Hecho cuando:
 
@@ -60,7 +67,7 @@ Hecho cuando:
 - entrega: src/ui/aprobaciones/
 
 Bandeja de aprobaciones pendientes con lo de §18.2 y las respuestas posibles (aprobar, con
-observaciones, parcial, rechazar con motivo), agenda de validación y bandeja de comunicaciones.
+observaciones, parcial, rechazar con motivo), y agenda de validación.
 
 Hecho cuando:
 
@@ -75,12 +82,15 @@ Hecho cuando:
 - flujos: —
 - entrega: src/ui/vistas/
 
-Visor de vistas con su sello y filtros, visor de diagramas y prototipos, y descarga del entregable
-en Word y PDF y de los diagramas exportados.
+Visor de vistas con su sello y filtros y visor de diagramas y prototipos. Entregable (ADR 0003):
+al pedir el Word, la UI rasteriza cada SVG a PNG con `canvas`, lo envía y descarga el `.docx` con
+un `Blob`; el PDF se obtiene imprimiendo la vista imprimible (E16-T05). Descarga de cada diagrama
+en SVG y Mermaid. Adjuntar una plantilla de Word envía sus partes tal cual.
 
 Hecho cuando:
 
 - Cada vista del catálogo se puede abrir, filtrar y descargar.
+- El rasterizado SVG→PNG produce un PNG por diagrama del entregable.
 
 ### E21-T06 · Logo e identidad del agente
 

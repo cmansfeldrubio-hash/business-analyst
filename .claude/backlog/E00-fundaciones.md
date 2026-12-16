@@ -5,7 +5,7 @@ Decisiones de arquitectura y de plataforma que condicionan todo lo demás, y la 
 
 ### E00-T01 · Arquitectura: roles internos sobre la suite
 
-- estado: pendiente
+- estado: hecha
 - depende: —
 - spec: §1.1, §1.2, §5, §4
 - aceptacion: —
@@ -25,61 +25,69 @@ Hecho cuando:
 - El ADR fija la convención de tests: LLM simulado, reloj inyectado, etiquetas `[CÓDIGO]`.
 - `CLAUDE.md` queda alineado con lo decidido.
 
-### E00-T02 · Límites de plataforma: comunicaciones, Word/PDF, diagramas y material
+### E00-T02 · Límites de plataforma: Word/PDF, diagramas y material
 
-- estado: pendiente
+- estado: hecha
 - depende: E00-T01
-- spec: §16.8, §19.1, §26.7, §13.4, §9.1
+- spec: §16.8, §26.7, §13.4, §9.1
 - aceptacion: —
 - flujos: —
 - decide: humano
-- entrega: docs/decisiones/0002-limites-de-plataforma.md
+- entrega: docs/decisiones/0003-limites-de-plataforma.md
 
-El SDK solo permite `@suite/*` y React, y no tiene servicio de correo. Hay que decidir con el dueño:
-(1) cómo "envía" el agente las comunicaciones de §19 (bandeja de salida para copiar, capacidad
-`network` hacia un webhook autorizado, u otra); (2) cómo genera Word (`.docx` propio con
-`CompressionStream`) y PDF (escritor propio o impresión desde la UI); (3) en qué forma se dibujan y
-exportan los diagramas (SVG propio, texto Mermaid/PlantUML para DG-5); (4) qué formatos de material
-se leen (txt, md, docx, pdf) y cuáles quedan como "no legible" (EX-4).
+El SDK solo permite `@suite/*` y React. Hay que decidir con el dueño: (1) cómo genera Word
+(`.docx` propio con `CompressionStream`) y PDF (escritor propio o impresión desde la UI); (2) en
+qué forma se dibujan y exportan los diagramas (SVG propio, texto Mermaid/PlantUML para DG-5); (3) qué
+formatos de material se leen (txt, md, docx, pdf, csv, xlsx) y cuáles quedan como "no legible" (EX-4). Las
+comunicaciones no se envían (ADR 0002).
 
 Hecho cuando:
 
 - Cada punto tiene opciones con consecuencias, la elección del dueño y su fecha.
-- Las tareas afectadas (E07, E13, E16, E17) se actualizan si la decisión cambia su alcance.
+- Las tareas afectadas (E07, E13, E16, E21) se actualizan si la decisión cambia su alcance.
 
 ### E00-T03 · Parámetros del agente y manifiesto
 
-- estado: pendiente
+- estado: hecha
 - depende: E00-T01
 - spec: §26.7
 - aceptacion: —
 - flujos: —
 - entrega: src/backend/parametros.ts, manifest.json, migrations/
 
-Llevar cada parámetro de §26.7 a una constante tipada y documentada (plazos, ciclos de revisión,
-preguntas por turno, niveles, versiones de borrador…). Agregar al manifiesto las capacidades
+Llevar a una constante tipada y documentada cada parámetro de §26.7 que siga vigente según el ADR
+0002 (ciclos de revisión, preguntas por turno, versiones de borrador…). Los vocabularios (estados,
+niveles, MoSCoW, numeración) van en `src/shared/dominio/` con E01, E16 y E19. Las filas de
+conversantes, envío de comunicaciones, plazo, recordatorio, escalamiento y el plazo de los cambios
+urgentes no generan constantes. Agregar al manifiesto las capacidades
 decididas en el ADR 0001, `"storage": { "migrations": "migrations" }` y las métricas propias
 (elementos registrados, solicitudes de cambio, hallazgos, preguntas abiertas). Actualizar
 `defineAgent<…>` y `connectAgentUi<…>`.
 
 Hecho cuando:
 
-- Ningún valor de §26.7 aparece "mágico" en otro archivo: todos salen de `parametros.ts`.
+- Ningún valor vigente de §26.7 aparece "mágico" en otro archivo: todos salen de `parametros.ts`.
 - El manifiesto valida con `validateManifest` en un test.
+- Reglas `backend-sin-node` y `pruebas-solo-en-tests` en `.dependency-cruiser.cjs` (ADR 0001),
+  con una prueba de que fallan ante una importación prohibida.
+- Regla de lint que impide usar `host.storage` y `host.llm` desde `src/ui/` (ADR 0001).
+- Regla de lint `no-restricted-globals` en `src/shared/` (`DOMParser`, `XMLSerializer`, `document`,
+  `window`) (ADR 0003).
 
-### E00-T04 · Reloj inyectable y calendario de días hábiles
+### E00-T04 · Reloj inyectable
 
 - estado: pendiente
 - depende: E00-T03
-- spec: §18.4
+- spec: §5.5, §20.1
 - aceptacion: —
 - flujos: —
-- entrega: src/backend/dominio/calendario.ts
+- entrega: src/backend/dominio/reloj.ts
 
-Plazos de 3 días hábiles, recordatorio al segundo día hábil, urgentes a 1 día hábil con
-recordatorio a las 4 horas. El reloj se inyecta para poder probar vencimientos sin esperar.
+Fecha de cada fila del registro (§5.5) y "cambios desde la última sesión" (§20.1). El reloj y el
+generador de identificadores se inyectan para que el guardián sea determinista y los tests no
+dependan de la hora real. Sin plazos ni días hábiles (ADR 0002).
 
 Hecho cuando:
 
-- Hay funciones puras para sumar días y horas hábiles, calcular vencimiento y momento de recordatorio.
-- Los tests cubren fines de semana y el caso urgente.
+- `Reloj` e `Identificadores` son interfaces; `index.ts` arma las reales y los tests las simuladas.
+- Con el mismo reloj y los mismos identificadores simulados, dos ejecuciones dan el mismo resultado.

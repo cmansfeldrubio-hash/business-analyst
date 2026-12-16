@@ -65,7 +65,7 @@ convierten en criterios de aceptación; simulación de reglas sobre casos de eje
 
 Hecho cuando:
 
-- Las combinaciones sin resultado aparecen como huecos y abren preguntas para la autoridad (G7, PR-5).
+- Las combinaciones sin resultado aparecen como huecos y abren preguntas para el dueño de negocio de la regla (G7, PR-5).
 
 ### E14-T05 · Integración, procesos y validación de prototipos
 

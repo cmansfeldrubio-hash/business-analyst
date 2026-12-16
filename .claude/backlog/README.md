@@ -4,6 +4,11 @@ Cada requisito de [la especificación](../../docs/especificacion.md) se implemen
 este backlog. Las épicas (`E00-…md` a `E22-…md`) están en orden de construcción: cada una se apoya
 en las anteriores.
 
+**Alcance:** el agente tiene un solo usuario ([ADR 0002](../../docs/decisiones/0002-usuario-unico.md)).
+Donde una tarea o la especificación dicen autoridad, dueño del documento o aprobador **como
+quien decide en el agente**, se lee "el usuario". Cuando "autoridad" nombra a quien debe validar un
+dato o es dueño de una regla, se lee "el interesado" (un dato, sin poder de aprobación). Lo excluido por decisión está en `exclusiones.md`.
+
 ## Formato de una tarea
 
 ```markdown
@@ -40,7 +45,7 @@ Hecho cuando:
 1. **Una tarea por vez.** Se marca `en-curso` al empezar y `hecha` solo con `pnpm check` en verde,
    `pnpm format:check` limpio y la revisión de cumplimiento aprobada.
 2. **Tests etiquetados.** Cada criterio de aceptación y cada flujo de una tarea tiene al menos un
-   test cuyo nombre lleva el código entre corchetes: `it('[C-7] aprobación urgente en 1 día hábil', …)`.
+   test cuyo nombre lleva el código entre corchetes: `it('[C-7] un cambio urgente queda marcado para revisión completa', …)`.
    `backlog.mjs marcar … hecha` y `backlog.mjs validar` lo comprueban.
 3. **Cobertura total.** `backlog.mjs validar` falla si algún flujo, criterio o sección de la
    especificación no tiene tarea. Si la especificación cambia, el backlog se actualiza en el mismo

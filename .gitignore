@@ -9,3 +9,5 @@ out/
 
 # La clave privada de firma nunca va al repo.
 *.pem
+# Restos de src/backend/lint.test.ts si un test se corta
+src/**/__prueba_lint_*__/

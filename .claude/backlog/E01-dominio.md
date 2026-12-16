@@ -21,6 +21,7 @@ Hecho cuando:
 - El compilador impide crear un elemento sin sus atributos obligatorios.
 - Hay un validador en tiempo de ejecución que reporta qué atributo falta (lo usa el guardián).
 - "Confirmado por" y "fecha de confirmación" son obligatorios solo si el estado es confirmado.
+- El vocabulario de prioridad MoSCoW de §26.7 vive aquí, en `src/shared/dominio/`.
 
 ### E01-T02 · Estados y transiciones
 
@@ -29,7 +30,7 @@ Hecho cuando:
 - spec: §12.4, §2
 - aceptacion: —
 - flujos: —
-- entrega: src/backend/dominio/estados.ts
+- entrega: src/shared/dominio/estados.ts, src/backend/dominio/estados.ts
 
 Máquina de estados de §12.4: quién provoca cada transición (rol interno, orquestador, autoridad,
 autoridad vía solicitud de cambio) y en qué condición. Obsoleto y rechazado son finales.
@@ -38,6 +39,8 @@ Hecho cuando:
 
 - Toda transición de la tabla está permitida y cualquier otra se rechaza con un motivo legible.
 - Un rol interno nunca puede producir el estado confirmado.
+- Los cinco estados de §26.7 son un vocabulario de `src/shared/dominio/estados.ts`; las
+  transiciones viven en el backend.
 
 ### E01-T03 · Relaciones con sentido inverso deducido
 
@@ -74,7 +77,7 @@ Hecho cuando:
 - Detecta superposiciones y huecos de vigencia.
 - Devuelve la versión vigente de una regla en cualquier fecha.
 
-### E01-T05 · Actores humanos, roles y autoridad
+### E01-T05 · Usuario e interesados
 
 - estado: pendiente
 - depende: E01-T01
@@ -83,10 +86,11 @@ Hecho cuando:
 - flujos: —
 - entrega: src/shared/dominio/personas.ts
 
-Personas del proyecto con uno o varios roles (informante, autoridad, validador, lector, dueño del
-documento), ámbitos de autoridad por regla o tema, y delegaciones con plazo.
+El usuario tiene todos los roles de §3 (ADR 0002). Los interesados (gerentes, áreas, expertos) son
+datos: nombre, área, de qué reglas o ámbitos son dueños de negocio y qué aportaron.
 
 Hecho cuando:
 
-- Dada una persona y un elemento, se sabe si tiene autoridad (propia o delegada vigente) sobre él.
-- Un aporte de alguien sin autoridad queda marcado "por validar" con el nombre de quien confirma.
+- Un dato traído de un interesado sin confirmar queda "por validar" con el nombre de ese
+  interesado (R2).
+- Dado un elemento, se sabe qué interesado es su dueño de negocio y a quién consultarlo.

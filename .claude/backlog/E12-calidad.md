@@ -12,8 +12,8 @@ elementos (§15).
 - flujos: R-4
 - entrega: src/backend/calidad/chequeos.ts
 
-Los chequeos que no requieren criterio: conflictos registrados, confirmación sin autoridad,
-vigencias inconsistentes, verificabilidad (sin CA, RNF sin métrica), huérfanos, vencimientos,
+Los chequeos que no requieren criterio: conflictos registrados, confirmación sin aprobación del usuario,
+vigencias inconsistentes, verificabilidad (sin CA, RNF sin métrica), huérfanos, preguntas con fecha informativa vencida,
 cobertura de la estructura, diagramas faltantes o desactualizados, prototipos sin trazabilidad y
 combinaciones sin resultado. Cada hallazgo con la severidad de la tabla.
 
