@@ -80,6 +80,9 @@ Hecho cuando:
 El guardián aplica solo lo aprobado, crea versiones nuevas y deja obsoletas las anteriores. Luego
 se regeneran artefactos y vistas (incluidos los registros de cambios por público) y se revisa la
 calidad.
+Hoy el guardián solo comprueba que la SC esté aprobada, se aplique en el mismo lote y liste al
+elemento; `operaciones.ts` exige además el `tipoCambio` (ADR 0007). Esta tarea hace que el guardián
+verifique que lo aplicado coincide con el "después" de la SC.
 
 Hecho cuando:
 

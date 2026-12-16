@@ -153,9 +153,27 @@ describe('validador de forma', () => {
         fechaConfirmacion: '2026-01-06T10:00:00.000Z',
       }),
     ).toEqual([]);
-    for (const estado of ['supuesto', 'por-validar', 'obsoleto', 'rechazado']) {
+    for (const estado of ['supuesto', 'por-validar', 'obsoleto']) {
       expect(errores({ ...comunes, id: 'OBJ-003', tipo: 'OBJ', estado })).toEqual([]);
     }
+    const rechazado = { ...comunes, id: 'OBJ-003', tipo: 'OBJ', estado: 'rechazado' };
+    expect(errores({ ...rechazado, motivoEstado: 'Fuera de alcance' })).toEqual([]);
+  });
+
+  it('[EX-2] un rechazado lleva su motivo (ADR 0007)', () => {
+    const rechazado = { ...comunes, id: 'OBJ-003', tipo: 'OBJ', estado: 'rechazado' };
+    expect(atributos(errores(rechazado))).toEqual(['motivoEstado']);
+  });
+
+  it('[R-1] solo un obsoleto está sustituido por otro, y no por sí mismo (ADR 0007)', () => {
+    const obsoleto = { ...comunes, id: 'OBJ-003', tipo: 'OBJ', estado: 'obsoleto' };
+    expect(errores({ ...obsoleto, sustituidoPor: 'OBJ-004' })).toEqual([]);
+    expect(atributos(errores({ ...obsoleto, sustituidoPor: 'OBJ-003' }))).toEqual([
+      'sustituidoPor',
+    ]);
+    expect(
+      atributos(errores({ ...obsoleto, estado: 'por-validar', sustituidoPor: 'OBJ-004' })),
+    ).toEqual(['sustituidoPor']);
   });
 
   it('el identificador lleva el prefijo de su tipo y un número', () => {

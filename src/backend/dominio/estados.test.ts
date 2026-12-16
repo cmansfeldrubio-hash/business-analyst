@@ -37,6 +37,8 @@ function esperada({ desde, hacia, nuevaVersion, causante }: Transicion): boolean
   if (editable(desde) && hacia === 'confirmado' && !nuevaVersion)
     return causante.tipo === 'usuario';
   if (editable(desde) && hacia === 'rechazado' && !nuevaVersion) return causante.tipo === 'usuario';
+  // ADR 0007: fusión y corrección de identificador de algo no confirmado
+  if (editable(desde) && hacia === 'obsoleto' && !nuevaVersion) return causante.tipo === 'usuario';
   if (editable(desde) && desde === hacia && nuevaVersion) return esRol;
   if (desde === 'confirmado' && hacia === 'confirmado' && nuevaVersion)
     return causante.tipo === 'usuario-via-sc';
@@ -79,6 +81,8 @@ describe('máquina de estados (§12.4)', () => {
       },
       { desde: 'confirmado', hacia: 'confirmado', nuevaVersion: true, causante: VIA_SC },
       { desde: 'confirmado', hacia: 'obsoleto', nuevaVersion: false, causante: VIA_SC },
+      { desde: 'supuesto', hacia: 'obsoleto', nuevaVersion: false, causante: USUARIO },
+      { desde: 'por-validar', hacia: 'obsoleto', nuevaVersion: false, causante: USUARIO },
     ];
     for (const t of filas) expect([t, motivo(t)]).toEqual([t, '']);
   });
@@ -176,7 +180,7 @@ describe('máquina de estados (§12.4)', () => {
   });
 
   it('la tabla tiene una regla por fila de §12.4, con su condición', () => {
-    expect(TRANSICIONES).toHaveLength(8);
+    expect(TRANSICIONES).toHaveLength(9);
     for (const r of TRANSICIONES) expect(r.condicion.length).toBeGreaterThan(10);
   });
 });

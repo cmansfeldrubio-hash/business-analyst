@@ -28,6 +28,7 @@ import {
   type Guardian,
   type Propuesta,
   type PropuestaCambio,
+  type PropuestaCorreccionId,
   type PropuestaElementoNuevo,
   type PropuestaRelacion,
   type Rechazo,
@@ -1582,5 +1583,267 @@ describe('el rechazo nombra la regla y el rol (R-6)', () => {
     expect(texto.toLowerCase()).toContain('analista de fuentes');
     expect(texto).toContain('RF-001');
     expect(texto).toContain(r.motivo);
+  });
+});
+
+describe('corrección de identificador y motivo del estado (ADR 0007, E02-T04)', () => {
+  const MOTIVO = 'Identificador mal asignado';
+
+  function corregirId(
+    rol: RolInterno,
+    id: string,
+    version: number,
+    extra: Partial<PropuestaCorreccionId> = {},
+  ): PropuestaCorreccionId {
+    return {
+      tipo: 'elemento-corregir-id',
+      rol,
+      id,
+      version,
+      clave: '#correcto',
+      prefijo: 'RF',
+      motivo: MOTIVO,
+      ...extra,
+    };
+  }
+
+  it('[ADR 0007] elemento-corregir-id lo transmite solo el orquestador', async () => {
+    await sembrar();
+    const id = await crear('RF', rf());
+    const rs = await rechazado(
+      [corregirId('entrevistador', id, 1)],
+      aprobacion({ id, version: 1, decision: 'obsoletar', corregidoComo: 'RF' }),
+    );
+    expect(reglas(rs)).toContainEqual(PERMISO);
+    expect(await guardian.lectura.elemento(P, 'RF-002')).toBeUndefined();
+  });
+
+  it('[ADR 0007] con la aprobación, el correcto nace y el anterior queda obsoleto en una entrada', async () => {
+    await sembrar();
+    const id = await crear('RF', rf());
+    const n = (await guardian.lectura.entradas(P)).length;
+    const r = exito(
+      await guardian.aplicar(
+        P,
+        [corregirId('orquestador', id, 1)],
+        aprobacion({ id, version: 1, decision: 'obsoletar', corregidoComo: 'RF' }),
+      ),
+    );
+    expect(r.ids).toEqual({ '#correcto': 'RF-002' });
+    expect(r.elementos.map((e) => e.id)).toEqual(['RF-002', 'RF-001']);
+    expect(await guardian.lectura.entradas(P)).toHaveLength(n + 1);
+    expect(await actual('RF-002')).toMatchObject({
+      estado: 'por-validar',
+      titulo: base.titulo,
+      propuestoPor: 'orquestador',
+      version: 1,
+    });
+    expect(await actual('RF-001')).toMatchObject({
+      estado: 'obsoleto',
+      sustituidoPor: 'RF-002',
+      motivoEstado: MOTIVO,
+      version: 2,
+    });
+  });
+
+  it('[ADR 0007] la corrección no cambia contenido común ni crea una SC o un hallazgo', async () => {
+    await sembrar();
+    const id = await crear('RF', rf());
+    const ap = aprobacion({ id, version: 1, decision: 'obsoletar', corregidoComo: 'RF' });
+    const rs1 = await rechazado(
+      [corregirId('orquestador', id, 1, { cambios: { titulo: 'Reescrito por el orquestador' } })],
+      ap,
+    );
+    expect(reglas(rs1)).toEqual([PERMISO]);
+    const rs2 = await rechazado(
+      [corregirId('orquestador', id, 1, { prefijo: 'HAL' })],
+      aprobacion({ id, version: 1, decision: 'obsoletar', corregidoComo: 'HAL' }),
+    );
+    expect(reglas(rs2)).toEqual([PERMISO]);
+  });
+
+  it('[ADR 0007] la corrección es la que eligió el usuario: otro tipo o número se rechaza', async () => {
+    await sembrar();
+    const id = await crear('RF', rf());
+    const rs = await rechazado(
+      [corregirId('orquestador', id, 1, { idPropuesto: 'RF-050' })],
+      aprobacion({ id, version: 1, decision: 'obsoletar', corregidoComo: 'RF-040' }),
+    );
+    expect(reglas(rs)).toEqual([APROBACION]);
+  });
+
+  it('[ADR 0007] una decisión de corregir no sirve para fusionar en otro elemento', async () => {
+    await sembrar();
+    const a = await crear('RF', rf({ titulo: 'Uno' }));
+    const b = await crear('RF', rf({ titulo: 'Dos' }));
+    const rs = await rechazado(
+      [cambio('orquestador', b, 1, { estado: 'obsoleto', sustituidoPor: a }, 'Duplicado')],
+      aprobacion({ id: b, version: 1, decision: 'obsoletar', corregidoComo: 'RNF' }),
+    );
+    expect(reglas(rs)).toEqual([APROBACION]);
+  });
+
+  it('[ADR 0007] la fusión va al elemento que eligió el usuario, que sigue vigente', async () => {
+    await sembrar();
+    const a = await crear('RF', rf({ titulo: 'Uno' }));
+    const b = await crear('RF', rf({ titulo: 'Dos' }));
+    const c = await crear('RF', rf({ titulo: 'Tres' }));
+    // El usuario decidió fusionar RF-003 en RF-001, no en RF-002
+    const rs1 = await rechazado(
+      [cambio('orquestador', c, 1, { estado: 'obsoleto', sustituidoPor: b }, 'Duplicado')],
+      aprobacion({ id: c, version: 1, decision: 'obsoletar', sustituidoPor: a }),
+    );
+    expect(reglas(rs1)).toEqual([APROBACION]);
+    // Y no se fusiona en uno rechazado
+    await rechazar(a);
+    const rs2 = await rechazado(
+      [cambio('orquestador', c, 1, { estado: 'obsoleto', sustituidoPor: a }, 'Duplicado')],
+      aprobacion({ id: c, version: 1, decision: 'obsoletar', sustituidoPor: a }),
+    );
+    expect(reglas(rs2)).toEqual([TRANSICION]);
+  });
+
+  it('[§12.4] sin la aprobación del usuario se rechaza y no escribe nada', async () => {
+    await sembrar();
+    const id = await crear('RF', rf());
+    const rs = await rechazado([corregirId('orquestador', id, 1)]);
+    expect(algunaDe(rs, TRANSICION, APROBACION)).toBe(true);
+    expect(await guardian.lectura.elemento(P, 'RF-002')).toBeUndefined();
+  });
+
+  it('[ADR 0007] con la decisión "rechazar" no se corrige: no es lo que decidió el usuario', async () => {
+    await sembrar();
+    const id = await crear('RF', rf());
+    const rs = await rechazado(
+      [corregirId('orquestador', id, 1)],
+      aprobacion({ id, version: 1, decision: 'rechazar' }),
+    );
+    expect(reglas(rs)).toContainEqual(APROBACION);
+  });
+
+  it('[§12.6-5] un confirmado no se corrige sin una SC aprobada que se aplique en el lote', async () => {
+    await sembrar();
+    const id = await crear('RF', rf());
+    await confirmar(id);
+    const e = await actual(id);
+    const rs = await rechazado([corregirId('orquestador', id, e.version)]);
+    expect(reglas(rs)).toContainEqual(integridad(5));
+  });
+
+  it('[ADR 0007] un confirmado se corrige con su SC aplicada en el mismo lote', async () => {
+    await sembrar();
+    const id = await crear('RF', rf());
+    await confirmar(id);
+    const s = await actual(await scAprobada([id]));
+    const e = await actual(id);
+    exito(
+      await guardian.aplicar(P, [
+        cambio('orquestador', s.id, s.version, { estadoSolicitud: 'aplicada' }),
+        corregirId('orquestador', id, e.version, { solicitud: s.id }),
+      ]),
+    );
+    const correcto = await actual('RF-002');
+    expect(correcto.estado).toBe('por-validar');
+    expect(correcto.confirmadoPor).toBeUndefined();
+    expect(await actual(id)).toMatchObject({
+      estado: 'obsoleto',
+      sustituidoPor: 'RF-002',
+      modificadoPor: s.id,
+      motivoEstado: MOTIVO,
+    });
+    expect(await actual(s.id)).toMatchObject({ estadoSolicitud: 'aplicada' });
+  });
+
+  it('[ADR 0007] motivoEstado lo pone el guardián: en los cambios es una propuesta mal armada', async () => {
+    await sembrar();
+    const id = await crear('RF', rf());
+    const rs = await rechazado(
+      [
+        cambio(
+          'orquestador',
+          id,
+          1,
+          { estado: 'rechazado', motivoEstado: 'Otro motivo' },
+          'No corresponde',
+        ),
+      ],
+      aprobacion({ id, version: 1, decision: 'rechazar' }),
+    );
+    expect(reglas(rs)).toContainEqual(FORMA);
+    // Tampoco en los ajustes de una corrección
+    const rs2 = await rechazado(
+      [corregirId('orquestador', id, 1, { cambios: { motivoEstado: 'Otro motivo' } })],
+      aprobacion({ id, version: 1 }),
+    );
+    expect(reglas(rs2)).toContainEqual(FORMA);
+  });
+
+  it('[ADR 0007] rechazar con motivo deja el motivo en el elemento', async () => {
+    await sembrar();
+    const id = await crear('RF', rf());
+    await rechazar(id);
+    expect(await actual(id)).toMatchObject({
+      estado: 'rechazado',
+      motivoEstado: 'No corresponde al alcance',
+    });
+  });
+
+  it('[§12.4] una aprobación para confirmar no sirve para dejar obsoleto', async () => {
+    await sembrar();
+    const a = await crear('RF', rf());
+    const b = await crear('RF', rf());
+    const rs = await rechazado(
+      [cambio('orquestador', b, 1, { estado: 'obsoleto', sustituidoPor: a }, 'Duplicado')],
+      aprobacion({ id: b, version: 1, decision: 'aprobar' }),
+    );
+    expect(reglas(rs)).toEqual([APROBACION]);
+  });
+
+  it('[§12.4] un no confirmado no queda obsoleto si no lo sustituye otro: se rechaza', async () => {
+    await sembrar();
+    const b = await crear('RF', rf());
+    const rs = await rechazado(
+      [cambio('orquestador', b, 1, { estado: 'obsoleto' }, 'Ya no aplica')],
+      aprobacion({ id: b, version: 1, decision: 'obsoletar' }),
+    );
+    expect(reglas(rs)).toEqual([TRANSICION]);
+  });
+
+  it('[§12.4] un no confirmado pasa a obsoleto con "obsoletar" y un sustituidoPor que existe', async () => {
+    await sembrar();
+    const a = await crear('RF', rf());
+    const b = await crear('RF', rf());
+    exito(
+      await guardian.aplicar(
+        P,
+        [
+          cambio(
+            'orquestador',
+            b,
+            1,
+            { estado: 'obsoleto', sustituidoPor: a },
+            'Duplicado de RF-001',
+          ),
+        ],
+        aprobacion({ id: b, version: 1, decision: 'obsoletar', sustituidoPor: a }),
+      ),
+    );
+    expect(await actual(b)).toMatchObject({
+      estado: 'obsoleto',
+      sustituidoPor: a,
+      motivoEstado: 'Duplicado de RF-001',
+      version: 2,
+    });
+  });
+
+  it('[§12.6-3] sustituidoPor hacia un elemento que no existe se rechaza con la regla 3', async () => {
+    await sembrar();
+    const b = await crear('RF', rf());
+    const rs = await rechazado(
+      [cambio('orquestador', b, 1, { estado: 'obsoleto', sustituidoPor: 'RF-099' }, 'Duplicado')],
+      aprobacion({ id: b, version: 1, decision: 'obsoletar', sustituidoPor: 'RF-099' }),
+    );
+    expect(reglas(rs)).toContainEqual(integridad(3));
+    expect((await actual(b)).estado).toBe('por-validar');
   });
 });
