@@ -1,0 +1,218 @@
+/*
+ * Pantalla de inicio del agente, con las mismas animaciones que la de la suite (ficha 0053 de la
+ * suite): las secciones aparecen al entrar en pantalla (`inicio-aparecer`) y entonces arrancan los
+ * trazos que se dibujan, las barras que crecen, los puntos y cifras que saltan, el sello del cierre
+ * y la marquesina. Con "reducir movimiento" todo aparece quieto.
+ */
+.inicio-aparecer {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.inicio-aparecer[data-visible='true'] {
+  opacity: 1;
+  transform: none;
+}
+.inicio-sube {
+  animation: inicio-sube 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes inicio-sube {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* Subrayado lima que se dibuja bajo el final de los títulos. */
+.inicio-resalte {
+  background: linear-gradient(var(--brand-lime), var(--brand-lime)) no-repeat 0 92% / 0% 0.16em;
+}
+[data-visible='true'] .inicio-resalte {
+  animation: inicio-subrayado 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s forwards;
+}
+@keyframes inicio-subrayado {
+  to {
+    background-size: 100% 0.16em;
+  }
+}
+
+.inicio-trazo {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+[data-visible='true'] .inicio-trazo {
+  animation: inicio-trazo 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s forwards;
+}
+[data-visible='true'] .inicio-trazo-tarde {
+  animation-delay: 0.7s;
+}
+@keyframes inicio-trazo {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.inicio-crece {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transform: scaleY(0);
+}
+[data-visible='true'] .inicio-crece {
+  animation: inicio-crece 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s forwards;
+}
+[data-visible='true'] .inicio-crece:nth-of-type(2) {
+  animation-delay: 0.62s;
+}
+[data-visible='true'] .inicio-crece:nth-of-type(3) {
+  animation-delay: 0.74s;
+}
+@keyframes inicio-crece {
+  to {
+    transform: none;
+  }
+}
+.inicio-salta {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+}
+[data-visible='true'] .inicio-salta {
+  animation: inicio-salta 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s forwards;
+}
+@keyframes inicio-salta {
+  60% {
+    transform: scale(1.35);
+  }
+  to {
+    transform: none;
+  }
+}
+.inicio-cifra {
+  opacity: 0;
+}
+[data-visible='true'] .inicio-cifra {
+  animation: inicio-cifra 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes inicio-cifra {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-visible='true'] .inicio-sello {
+  animation: inicio-sello 0.36s 1.3s both;
+}
+@keyframes inicio-sello {
+  40% {
+    transform: scale(0.9);
+  }
+  75% {
+    transform: scale(1.06);
+  }
+}
+
+.inicio-marquesina {
+  display: flex;
+  gap: 3rem;
+  width: max-content;
+  animation: inicio-marquesina 50s linear infinite;
+}
+.inicio-marquesina:hover {
+  animation-play-state: paused;
+}
+@keyframes inicio-marquesina {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Botones redondos del carrusel y halo lima detrás del logo. */
+.inicio-boton-redondo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  color: white;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+.inicio-boton-redondo:hover {
+  background-color: rgb(255 255 255 / 0.1);
+  border-color: var(--brand-lime);
+}
+.inicio-halo {
+  position: relative;
+  isolation: isolate;
+}
+.inicio-halo::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background: radial-gradient(circle, rgb(198 241 53 / 0.22), transparent 65%);
+  animation: inicio-respira 4s ease-in-out infinite;
+}
+@keyframes inicio-respira {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+}
+.inicio-tarjeta {
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.25s;
+}
+.inicio-tarjeta:hover {
+  transform: translateY(-4px);
+  border-color: var(--brand-lime);
+}
+.inicio-cta svg {
+  transition: transform 0.2s;
+}
+.inicio-cta:hover svg {
+  transform: translateX(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inicio-aparecer,
+  .inicio-aparecer[data-visible='true'] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .inicio-sube,
+  .inicio-marquesina,
+  .inicio-halo::before,
+  [data-visible='true'] .inicio-sello {
+    animation: none;
+  }
+  .inicio-resalte,
+  [data-visible='true'] .inicio-resalte {
+    animation: none;
+    background-size: 100% 0.16em;
+  }
+  .inicio-trazo,
+  .inicio-crece,
+  .inicio-salta,
+  .inicio-cifra,
+  [data-visible='true'] :is(.inicio-trazo, .inicio-crece, .inicio-salta, .inicio-cifra) {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transform: none;
+  }
+}

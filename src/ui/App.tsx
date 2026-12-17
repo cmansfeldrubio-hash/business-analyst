@@ -11,10 +11,41 @@ import {
 import { useEffect, useState, type SubmitEvent } from 'react';
 
 import { MAX_CARACTERES, esParaUi, type ParaBackend } from '../shared/protocol.js';
+import { Inicio } from './inicio/Inicio.js';
 import { Logo } from './Logo.js';
 
-/** Pregunta y respuesta: la UI solo dibuja; el backend habla con el modelo. */
+/** Abre en la pantalla de inicio; "Empezar un proyecto" lleva al espacio de trabajo. */
 export function App(props: { readonly host: AgentUiContext<'llm' | 'storage'> }) {
+  const [pantalla, setPantalla] = useState<'inicio' | 'trabajo'>('inicio');
+  // Las dos quedan montadas: volver a Inicio no pierde lo que había en el espacio de trabajo.
+  return (
+    <>
+      <div hidden={pantalla !== 'inicio'}>
+        <Inicio
+          onEmpezar={() => {
+            setPantalla('trabajo');
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      </div>
+      <div hidden={pantalla !== 'trabajo'}>
+        <Trabajo
+          host={props.host}
+          onInicio={() => {
+            setPantalla('inicio');
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+/** Pregunta y respuesta: la UI solo dibuja; el backend habla con el modelo. */
+function Trabajo(props: {
+  readonly host: AgentUiContext<'llm' | 'storage'>;
+  readonly onInicio: () => void;
+}) {
   const { backend } = props.host;
   const [pregunta, setPregunta] = useState('');
   const [respuesta, setRespuesta] = useState<string | null>(null);
@@ -48,8 +79,11 @@ export function App(props: { readonly host: AgentUiContext<'llm' | 'storage'> })
     <main className="mx-auto flex max-w-2xl flex-col gap-4 p-6">
       <Card>
         <CardHeader>
-          <CardTitle>
+          <CardTitle className="flex items-center justify-between gap-3">
             <Logo className="h-12" />
+            <Button variant="ghost" size="sm" onClick={props.onInicio}>
+              Inicio
+            </Button>
           </CardTitle>
           <CardDescription>Haz una pregunta y el modelo responde.</CardDescription>
         </CardHeader>

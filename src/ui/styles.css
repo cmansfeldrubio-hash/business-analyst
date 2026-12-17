@@ -1,6 +1,21 @@
 /* Tailwind y el tema del dashboard (ADR 0014 de la suite): el agente se ve como la suite. */
 @import 'tailwindcss';
 @import '@suite/ui-kit/theme.css';
+@import './inicio/inicio.css';
+
+/*
+ * Colores fijos de la marca (`bg-brand-lime`, `text-brand-black`, …), con los mismos valores que el
+ * tema de la suite. `@suite/ui-kit` los trae desde la 1.1; con la 1.0 instalada aquí faltan. Al
+ * subir el ui-kit este bloque sobra y se puede borrar.
+ */
+@theme {
+  --color-brand-black: #0b0b0b;
+  --color-brand-lime: #c6f135;
+}
+:root {
+  --brand-black: #0b0b0b;
+  --brand-lime: #c6f135;
+}
 
 html,
 body,
